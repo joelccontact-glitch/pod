@@ -2629,7 +2629,7 @@ STRICT NO LAND ANIMALS: Absolutely NO cats, dogs, or land animals. Pure marine a
       {
         name: '큼직한 맑은 바다 빈 해수어항 베이스 (꾸미기용 배경)',
         desc: '물고기를 마음껏 넣어 꾸밀 수 있는 맑고 투명한 직사각형 유리 해수어항 베이스 스티커',
-        detail: 'Square 1:1 ratio 2D vector graphic sticker illustration of a large empty clean rectangular glass saltwater marine aquarium tank in a front-facing three-quarter view (the wide flat front glass panel faces forward toward the viewer with NO center seam, top rim and side panel visible for 3D depth, exactly matching the iconic stingray marine tank layout, NOT corner-facing), filled with crystal clear aquatic water, subtle white coral sand bed at the bottom, gentle water surface ripple at the top, ready for DIY fish placement. Pure glass tank canvas with NO fish inside. Crisp thick white die-cut border'
+        detail: 'a cute charming storybook-style die-cut sticker of a beautiful rectangular clear glass marine aquarium tank in a gentle 3/4 front view. Crystal-clear sparkling aqua water with soft glowing ambient light, delicate natural water ripples at the surface rim, and a pristine white coral sand substrate bed with tiny natural sea pebbles along the bottom. The glass is transparent, clean, and beautifully rendered with delicate luminous edge reflections and soft rounded glass corners. Empty and spacious interior ready for DIY marine fish placement. ZERO fish inside, pure pristine aquarium tank canvas. Thick crisp white die-cut border with a gentle subtle soft drop shadow'
       },
       {
         name: '주황색 아기 크라운피쉬 (니모)',
@@ -2764,7 +2764,7 @@ CRITICAL: The image MUST have a pure solid white background (#FFFFFF). NEVER gen
       {
         name: '큼직한 빈 메이슨저 유리병 베이스 (꾸미기용 배경)',
         desc: '식물과 이끼를 마음껏 넣어 꾸밀 수 있는 맑고 투명한 유리병 지형 베이스 스티커',
-        detail: 'Square 1:1 ratio 2D vector graphic sticker illustration of a large empty clean transparent vintage glass mason jar terrarium in a front-facing angle, featuring clear glass walls, visible layered drainage rocks, charcoal, and rich dark potting soil bed at the bottom, ready for DIY succulent planting. Pure empty glass terrarium container canvas with NO plants inside. Crisp thick white die-cut border'
+        detail: 'a cute charming storybook-style die-cut sticker of an empty vintage clear glass mason jar terrarium container in a front-facing view. Beautiful transparent glass walls with delicate luminous reflections and subtle highlights, featuring rich stratified substrate layers at the bottom: smooth river drainage pebbles, natural charcoal, and dark rich moist potting soil with soft green moss trim. Spacious and empty interior ready for DIY succulent planting. ZERO plants inside, pure pristine terrarium jar canvas. Thick crisp white die-cut border with a gentle subtle soft drop shadow'
       },
       {
         name: '로제트 에케베리아 다육식물',
