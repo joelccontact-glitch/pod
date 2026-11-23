@@ -351,6 +351,9 @@ export async function generateA4StickerSheet(
   }
 
   // Standard 4x5 grid (up to 20 items per sheet)
+  const isDIY = options.subType === 'diyaquarium' || options.subType === 'diyterrarium' || (options.title || '').toLowerCase().includes('diy');
+  const isDIYPage1 = isDIY && (!options.pageIndex || options.pageIndex === 0) && stickers.length >= 8;
+
   const count = Math.min(stickers.length, 20);
   const cols = 4;
   const rows = 5;
@@ -370,69 +373,125 @@ export async function generateA4StickerSheet(
   const usableWidth = canvasWidth - marginX * 2;
   const usableTop = marginY + headerHeight;
   const usableHeight = canvasHeight - usableTop - marginY - footerHeight;
-
-  const cellWidth = (usableWidth - (cols - 1) * gapX) / cols;
-  const cellHeight = (usableHeight - (rows - 1) * gapY) / rows;
-
-  // Cell inner padding (ensures stickers don't touch cell borders)
-  const cellPadding = Math.round(18 * scaleRatio);
-  const maxStickerW = cellWidth - cellPadding * 2;
-  const maxStickerH = cellHeight - cellPadding * 2;
-
   const total = count;
-  for (let i = 0; i < count; i++) {
-    const d = stickers[i];
-    if (onProgress) {
-      onProgress(i + 1, total, `스티커 ${i + 1}/${total} 처리 및 정렬 중...`);
+
+  // DIY Activity Sheet Special Layout (Large Hero Tank at Top + 10-12 Cutout Stickers Below)
+  if (isDIYPage1) {
+    const heroH = Math.round(usableHeight * 0.44);
+    const heroW = Math.round(usableWidth * 0.78);
+    const heroX = marginX + Math.round((usableWidth - heroW) / 2);
+    const heroY = usableTop + Math.round(10 * scaleRatio);
+
+    const decorTop = heroY + heroH + Math.round(40 * scaleRatio);
+    const decorH = usableHeight - (decorTop - usableTop);
+    const decorCols = 4;
+    const decorRows = 3; // 12 cut-out elements below hero tank
+    const decorCellW = (usableWidth - (decorCols - 1) * gapX) / decorCols;
+    const decorCellH = (decorH - (decorRows - 1) * gapY) / decorRows;
+
+    for (let i = 0; i < count; i++) {
+      const d = stickers[i];
+      if (onProgress) {
+        onProgress(i + 1, total, `DIY 스티커 ${i + 1}/${total} 배치 중...`);
+      }
+
+      try {
+        const rawUrl = d.transparent_png_url || (d.id ? `/api/designs/image?id=${d.id}` : d.image_url || d.url);
+        if (!rawUrl && !d.processedTransparentDataUrl) continue;
+
+        const transparentDataUrl = d.processedTransparentDataUrl
+          ? d.processedTransparentDataUrl
+          : await processTransparentPNG(rawUrl, { targetWidth: 1400, targetHeight: 1400 });
+
+        const stickerImg = await loadImage(transparentDataUrl);
+        const bbox = getImageBoundingBox(stickerImg);
+
+        if (i === 0) {
+          // --- HERO TANK / VASE BASE ---
+          const scale = Math.min(heroW / bbox.w, heroH / bbox.h);
+          const drawW = bbox.w * scale;
+          const drawH = bbox.h * scale;
+          const drawX = heroX + (heroW - drawW) / 2;
+          const drawY = heroY + (heroH - drawH) / 2;
+          ctx.drawImage(stickerImg, bbox.x, bbox.y, bbox.w, bbox.h, drawX, drawY, drawW, drawH);
+        } else if (i <= 12) {
+          // --- 12 CUT-OUT DECOR STICKERS BELOW ---
+          const idx = i - 1;
+          const col = idx % decorCols;
+          const row = Math.floor(idx / decorCols);
+          const cellX = marginX + col * (decorCellW + gapX);
+          const cellY = decorTop + row * (decorCellH + gapY);
+
+          const pad = Math.round(14 * scaleRatio);
+          const maxW = decorCellW - pad * 2;
+          const maxH = decorCellH - pad * 2;
+          const scale = Math.min(maxW / bbox.w, maxH / bbox.h);
+          const drawW = bbox.w * scale;
+          const drawH = bbox.h * scale;
+          const drawX = cellX + (decorCellW - drawW) / 2;
+          const drawY = cellY + (decorCellH - drawH) / 2;
+          ctx.drawImage(stickerImg, bbox.x, bbox.y, bbox.w, bbox.h, drawX, drawY, drawW, drawH);
+        }
+      } catch (err) {
+        console.error(`Error processing DIY sticker ${i + 1} for A4 sheet:`, err);
+      }
     }
+  } else {
+    // --- Standard Uniform Grid Layout (Default) ---
+    const cellWidth = (usableWidth - (cols - 1) * gapX) / cols;
+    const cellHeight = (usableHeight - (rows - 1) * gapY) / rows;
 
-    try {
-      const rawUrl = d.transparent_png_url || (d.id ? `/api/designs/image?id=${d.id}` : d.image_url || d.url);
-      if (!rawUrl && !d.processedTransparentDataUrl) continue;
+    const cellPadding = Math.round(18 * scaleRatio);
+    const maxStickerW = cellWidth - cellPadding * 2;
+    const maxStickerH = cellHeight - cellPadding * 2;
 
-      // 1. Process transparent PNG or reuse pre-processed data URL
-      const transparentDataUrl = d.processedTransparentDataUrl
-        ? d.processedTransparentDataUrl
-        : await processTransparentPNG(rawUrl, {
-            targetWidth: 1200,
-            targetHeight: 1200,
-          });
+    for (let i = 0; i < count; i++) {
+      const d = stickers[i];
+      if (onProgress) {
+        onProgress(i + 1, total, `스티커 ${i + 1}/${total} 처리 및 정렬 중...`);
+      }
 
-      const stickerImg = await loadImage(transparentDataUrl);
+      try {
+        const rawUrl = d.transparent_png_url || (d.id ? `/api/designs/image?id=${d.id}` : d.image_url || d.url);
+        if (!rawUrl && !d.processedTransparentDataUrl) continue;
 
-      // 2. Compute non-transparent bounding box with lightweight probe
-      const bbox = getImageBoundingBox(stickerImg);
+        const transparentDataUrl = d.processedTransparentDataUrl
+          ? d.processedTransparentDataUrl
+          : await processTransparentPNG(rawUrl, {
+              targetWidth: 1200,
+              targetHeight: 1200,
+            });
 
-      // 3. Calculate target grid coordinates
-      const col = i % cols;
-      const row = Math.floor(i / cols);
+        const stickerImg = await loadImage(transparentDataUrl);
+        const bbox = getImageBoundingBox(stickerImg);
 
-      const cellX = marginX + col * (cellWidth + gapX);
-      const cellY = usableTop + row * (cellHeight + gapY);
+        const col = i % cols;
+        const row = Math.floor(i / cols);
 
-      // 4. Scale preserving aspect ratio inside cell bounds
-      const scale = Math.min(maxStickerW / bbox.w, maxStickerH / bbox.h);
-      const drawW = bbox.w * scale;
-      const drawH = bbox.h * scale;
+        const cellX = marginX + col * (cellWidth + gapX);
+        const cellY = usableTop + row * (cellHeight + gapY);
 
-      // Center within cell
-      const drawX = cellX + (cellWidth - drawW) / 2;
-      const drawY = cellY + (cellHeight - drawH) / 2;
+        const scale = Math.min(maxStickerW / bbox.w, maxStickerH / bbox.h);
+        const drawW = bbox.w * scale;
+        const drawH = bbox.h * scale;
 
-      // 5. Draw sticker into the A4 canvas directly from image element
-      ctx.drawImage(
-        stickerImg,
-        bbox.x,
-        bbox.y,
-        bbox.w,
-        bbox.h,
-        drawX,
-        drawY,
-        drawW,
-        drawH
-      );
-    } catch (err) {
-      console.error(`Error processing sticker ${i + 1} for A4 sheet:`, err);
+        const drawX = cellX + (cellWidth - drawW) / 2;
+        const drawY = cellY + (cellHeight - drawH) / 2;
+
+        ctx.drawImage(
+          stickerImg,
+          bbox.x,
+          bbox.y,
+          bbox.w,
+          bbox.h,
+          drawX,
+          drawY,
+          drawW,
+          drawH
+        );
+      } catch (err) {
+        console.error(`Error processing sticker ${i + 1} for A4 sheet:`, err);
+      }
     }
   }
 

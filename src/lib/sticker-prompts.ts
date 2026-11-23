@@ -2606,6 +2606,277 @@ STRICT NO GLASS TANKS: Absolutely NO fish tanks, NO terrarium jars. Pure standal
   }) as unknown as StickerPreset[]
 ];
 
+
+export const DIY_AQUARIUM_20_SERIES: StickerPreset[] = [
+  {
+    id: 'diy-aquarium-20-pack-cover',
+    name: '🖼️ [마스터 썸네일] 어항 꾸미기 DIY 키트 20종 스티커 팩 대표 커버 표지',
+    animal: 'DIY Aquarium Scene Builder Cover',
+    animalValue: '',
+    affinityObject: 'DIY Aquarium Scene Builder Cover',
+    theme: 'DIY Aquarium 20 Pack Cover',
+    phrase: '',
+    description: 'Etsy 판매용 나만의 어항 만들기 DIY 키트 20종 (큰 수조 1개 + 개별 해양생물 19종) 스티커 팩 마스터 대표 썸네일 커버 표지 그래픽',
+    prompt: `A professional Etsy digital sticker bundle master cover graphic illustration on a pure solid white background (#FFFFFF).
+CENTERED TITLE (MUST REMAIN CLEAR & UNOBSTRUCTED): Centered bold vibrant ocean blue typography reading "20+ DIY AQUARIUM SCENE BUILDER KIT". Below title reads "PNG DIGITAL DOWNLOAD" in a stylish turquoise ribbon banner. CRITICAL: The central title and banner MUST remain completely unobstructed, open, and clearly legible with an ample margin around it—NO stickers encroaching, touching, or overlapping the text.
+STICKER ARRANGEMENT (INTERACTIVE DIY SCENE BUILDER THEME): A richly packed collage of 18-20 unique standalone die-cut sticker samples filling the perimeter around the center title. Prominently featuring a large transparent rectangular glass aquarium tank base, surrounded by standalone marine fish, seahorses, jellyfish, and colorful corals ready to be placed inside. CRITICAL NO OVERLAPPING: Individual stickers MUST NOT overlap, collide, or clip one another. Each sticker is completely isolated and neatly placed side-by-side with its own distinct thick crisp white die-cut border. STRICT NO DUPLICATES: 100% unique elements.
+FEATURED UNIQUE STICKERS: large empty glass aquarium tank base with clear water and white sand, baby orange clownfish, vibrant blue tang, cute yellow seahorse, smiling baby stingray, pastel pink jellyfish, glowing sea anemone, purple sea fan coral, brain coral & live rock, pearl in open seashell, friendly orange starfish, round yellow pufferfish, psychedelic mandarin fish, cute baby octopus, striped emperor angelfish, red-striped cleaner shrimp, yellow butterflyfish, green sea kelp foliage, shimmering water bubbles, and rainbow tube coral.
+STRICT NO LAND ANIMALS: Absolutely NO cats, dogs, or land animals. Pure marine aquarium DIY theme ONLY. CRITICAL: The image MUST have a pure solid white background (#FFFFFF). NEVER generate any background colors, gradients, or scenery. Etsy bestseller listing thumbnail aesthetic. High resolution.`
+  },
+  ...Array.from({ length: 20 }, (_, i) => {
+    const num = i + 1;
+    const items = [
+      {
+        name: '큼직한 맑은 바다 빈 해수어항 베이스 (꾸미기용 배경)',
+        desc: '물고기를 마음껏 넣어 꾸밀 수 있는 맑고 투명한 직사각형 유리 해수어항 베이스 스티커',
+        detail: 'Square 1:1 ratio 2D vector graphic sticker illustration of a large empty clean rectangular glass saltwater marine aquarium tank in a front-facing three-quarter view (the wide flat front glass panel faces forward toward the viewer with NO center seam, top rim and side panel visible for 3D depth, exactly matching the iconic stingray marine tank layout, NOT corner-facing), filled with crystal clear aquatic water, subtle white coral sand bed at the bottom, gentle water surface ripple at the top, ready for DIY fish placement. Pure glass tank canvas with NO fish inside. Crisp thick white die-cut border'
+      },
+      {
+        name: '주황색 아기 크라운피쉬 (니모)',
+        desc: '수조 속에 자유롭게 붙여 넣을 수 있는 단독 주황색 아기 흰동가리 스티커',
+        detail: 'standalone single cute orange baby clownfish (nemo) swimming gracefully to the right, vibrant orange and white stripes with black outlines. Pure isolated fish, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '비비드 블루탱 (도리)',
+        desc: '수조 속에 자유롭게 붙여 넣을 수 있는 단독 파란색 블루탱 물고기 스티커',
+        detail: 'standalone single vibrant royal blue tang fish swimming playfully with yellow tail fin. Pure isolated fish, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '노란 아기 해마',
+        desc: '수초나 산호에 감아 연출할 수 있는 단독 노란색 아기 해마 스티커',
+        detail: 'standalone single cute bright yellow baby seahorse with curved tail floating upright gracefully. Pure isolated sea creature, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '웃는 얼굴 아기 가오리',
+        desc: '바닥 모래 위에 올려 꾸밀 수 있는 귀여운 아기 가오리 스티커',
+        detail: 'standalone single smiling baby spotted stingray gliding smoothly with charming expressive eyes. Pure isolated marine creature, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '몽환적인 파스텔 핑크 해파리',
+        desc: '수조 상단에 떠다니도록 연출할 수 있는 야광 핑크 해파리 스티커',
+        detail: 'standalone single glowing translucent pastel pink jellyfish with soft flowing tentacles floating gently. Pure isolated jellyfish, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '형광 핑크 말미잘',
+        desc: '크라운피쉬와 함께 수조 바닥에 배치할 수 있는 부드러운 말미잘 스티커',
+        detail: 'standalone soft glowing neon pink and peach sea anemone with gentle wavy tentacles. Pure isolated marine flora, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '네온 퍼플 부채 산호',
+        desc: '수조 구석에 세워 입체감을 더하는 화려한 보라빛 부채 산호 스티커',
+        detail: 'standalone elegant vibrant purple and magenta sea fan coral branch with delicate mesh textures. Pure isolated coral, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '뇌 산호 & 라이브락 바위',
+        desc: '수조 하단 기초 지형을 꾸밀 수 있는 산호 바위 지형 스티커',
+        detail: 'standalone natural textured ocean live rock cluster topped with green brain coral and tiny marine polyps. Pure isolated substrate element, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '진주를 품은 조개껍데기',
+        desc: '수조 바닥 모래에 놓아 반짝임을 더하는 조개와 진주 스티커',
+        detail: 'standalone open pink scallop seashell with a shiny glowing white pearl nestled inside on clean sand. Pure isolated decorative shell, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '주황빛 아기 불가사리',
+        desc: '수조 유리벽이나 모래 위에 붙이는 귀여운 불가사리 스티커',
+        detail: 'standalone cute chubby orange sea starfish resting happily with tiny rounded arms. Pure isolated starfish, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '동글동글 노란 가시복어',
+        desc: '수조 중앙에 포인트로 넣기 좋은 볼빵빵 아기 복어 스티커',
+        detail: 'standalone adorable round yellow spiky pufferfish with big friendly eyes swimming cutely. Pure isolated fish, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '화려한 무늬의 만다린 피쉬',
+        desc: '바위 틈새에 숨겨둘 수 있는 화려한 색감의 만다린 피쉬 스티커',
+        detail: 'standalone stunning psychedelic blue and orange patterned mandarin fish gliding gracefully. Pure isolated fish, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '분홍 아기 문어',
+        desc: '수조 구석이나 바위 위에 앉힐 수 있는 귀여운 아기 문어 스티커',
+        detail: 'standalone tiny cute pastel pink baby octopus sitting curiously with curled tentacles and shiny eyes. Pure isolated creature, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '줄무늬 해수 엔젤피쉬',
+        desc: '수조를 우아하게 채워주는 클래식 엠페러 엔젤피쉬 스티커',
+        detail: 'standalone majestic emperor angelfish with navy blue and bright yellow horizontal racing stripes. Pure isolated fish, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '빨간 줄무늬 청소 새우',
+        desc: '산호 바위 위에 얹어 리얼리티를 살리는 스칼렛 클리너 쉬림프 스티커',
+        detail: 'standalone cute red and white striped cleaner shrimp with long delicate white antennae. Pure isolated shrimp, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '화사한 옐로우 나비고기',
+        desc: '수조 속을 밝혀주는 레몬 옐로우 나비고기 스티커',
+        detail: 'standalone sunny yellow butterflyfish with subtle black eye stripe swimming happily. Pure isolated fish, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '청량한 에메랄드 해초 숲',
+        desc: '수조 뒷면에 배경으로 깔아주는 키 큰 켈프 해조류 줄기 스티커',
+        detail: 'standalone tall flowing emerald green sea kelp branches swaying softly with ocean currents. Pure isolated aquatic plant, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '반짝이는 바다 공기 방울 클러스터',
+        desc: '물고기 입가나 수조 곳곳에 붙여 생동감을 주는 기포 방울들 스티커',
+        detail: 'standalone cluster of shiny transparent aqua blue water bubbles floating upwards with subtle reflections. Pure isolated bubble effect, NO tank, NO background, crisp white die-cut border'
+      },
+      {
+        name: '무지개 튜브 산호 군락',
+        desc: '수조 바닥에 화려함을 더해주는 멀티컬러 튜브 산호 스티커',
+        detail: 'standalone cluster of vibrant multicolored tube corals in neon yellow, orange, and lavender. Pure isolated coral flora, NO tank, NO background, crisp white die-cut border'
+      }
+    ][i];
+
+    return {
+      id: `diy-aquarium-20-pack-${num}`,
+      name: `🐠 [어항 DIY ${num}/20] ${items.name}`,
+      animal: 'DIY Aquarium 20 Pack',
+      animalValue: '',
+      affinityObject: items.name,
+      theme: 'DIY Aquarium 20 Pack',
+      phrase: '',
+      description: items.desc,
+      prompt: `A cute die-cut sticker design featuring: ${items.detail}. CRITICAL: Pure visual artwork ONLY with NO garbled words, NO text. Thick crisp white die-cut border, pure solid white background (#FFFFFF). High resolution vector sticker aesthetic. ${AQUARIUM_RULES_PROMPT_SUFFIX_NO_TEXT}`
+    };
+  }) as unknown as StickerPreset[]
+];
+
+export const DIY_TERRARIUM_20_SERIES: StickerPreset[] = [
+  {
+    id: 'diy-terrarium-20-pack-cover',
+    name: '🖼️ [마스터 썸네일] 테라리움 꾸미기 DIY 키트 20종 스티커 팩 대표 커버 표지',
+    animal: 'DIY Terrarium Builder Cover',
+    animalValue: '',
+    affinityObject: 'DIY Terrarium Builder Cover',
+    theme: 'DIY Terrarium 20 Pack Cover',
+    phrase: '',
+    description: 'Etsy 판매용 나만의 테라리움 만들기 DIY 키트 20종 (큰 유리병 1개 + 개별 다육/이끼/소품 19종) 스티커 팩 마스터 대표 썸네일 커버 표지 그래픽',
+    prompt: `A professional Etsy digital sticker bundle master cover graphic illustration on a pure solid white background (#FFFFFF).
+CENTERED TITLE (MUST REMAIN CLEAR & UNOBSTRUCTED): Centered bold botanical emerald green typography reading "20+ DIY TERRARIUM BUILDER KIT". Below title reads "PNG DIGITAL DOWNLOAD" in a stylish warm terracotta ribbon banner. CRITICAL: The central title and banner MUST remain completely unobstructed, open, and clearly legible with an ample margin around it—NO stickers encroaching, touching, or overlapping the text.
+STICKER ARRANGEMENT (INTERACTIVE DIY SCENE BUILDER THEME): A richly packed collage of 18-20 unique standalone die-cut sticker samples filling the perimeter around the center title. Prominently featuring a large transparent glass mason jar terrarium base with soil & pebble layers, surrounded by standalone succulents, plush moss mounds, mushrooms, ladybugs, and crystals ready to be planted inside. CRITICAL NO OVERLAPPING: Individual stickers MUST NOT overlap, collide, or clip one another. Each sticker is completely isolated and neatly placed side-by-side with its own distinct thick crisp white die-cut border. STRICT NO DUPLICATES: 100% unique elements.
+FEATURED UNIQUE STICKERS: large empty glass mason jar terrarium with soil layers, echeveria rosette succulent, zebra haworthia, pink-tipped sedum, string of pearls trailing vine, mini red forest mushrooms, plush cushion moss mound, dewy fern frond, silver tillandsia air plant, cute red ladybug, smooth river pebbles, woodland acorn & oak leaf, pastel garden snail, purple flower bud succulent, golden fittonia leaf, mini driftwood branch, amethyst crystal point, baby woodland squirrel figurine, dew drops, and heart hoya leaf.
+CRITICAL: The image MUST have a pure solid white background (#FFFFFF). NEVER generate any background colors, gradients, or scenery. Etsy bestseller listing thumbnail aesthetic. High resolution.`
+  },
+  ...Array.from({ length: 20 }, (_, i) => {
+    const num = i + 1;
+    const items = [
+      {
+        name: '큼직한 빈 메이슨저 유리병 베이스 (꾸미기용 배경)',
+        desc: '식물과 이끼를 마음껏 넣어 꾸밀 수 있는 맑고 투명한 유리병 지형 베이스 스티커',
+        detail: 'Square 1:1 ratio 2D vector graphic sticker illustration of a large empty clean transparent vintage glass mason jar terrarium in a front-facing angle, featuring clear glass walls, visible layered drainage rocks, charcoal, and rich dark potting soil bed at the bottom, ready for DIY succulent planting. Pure empty glass terrarium container canvas with NO plants inside. Crisp thick white die-cut border'
+      },
+      {
+        name: '로제트 에케베리아 다육식물',
+        desc: '테라리움 중심에 심어줄 수 있는 화사한 로제트 모양의 민트 에케베리아 스티커',
+        detail: 'standalone single elegant rosette echeveria succulent with soft mint green fleshy petals tipped with pastel pink. Pure isolated botanical plant, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '지브라 하워시아 (십이지권)',
+        desc: '스트라이프 무늬로 포인트를 주는 단독 하워시아 다육이 스티커',
+        detail: 'standalone single zebra haworthia succulent with striking white horizontal stripes across dark green pointed leaves. Pure isolated succulent, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '핑크 팁 세덤 다육이 클러스터',
+        desc: '테라리움 구석을 풍성하게 채우는 오동통한 세덤 다육이 스티커',
+        detail: 'standalone cute cluster of plump jelly bean sedum succulents with pastel pink and peach sun-blushed tips. Pure isolated succulent, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '늘어지는 녹영(청옥) 줄기',
+        desc: '유리병 입구에 걸쳐 늘어뜨릴 수 있는 방울방울 덩굴 스티커',
+        detail: 'standalone trailing string of pearls succulent vine with delicate round green pearl beads cascading gracefully. Pure isolated trailing plant, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '숲속 빨간 점박이 미니 버섯 듀오',
+        desc: '이끼 위에 쏙 꽂아 동화 감성을 주는 빨간 모자 버섯 스티커',
+        detail: 'standalone pair of adorable tiny forest mushrooms with bright red caps and white polka dots resting on tiny stems. Pure isolated fungi, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '보송보송 벨벳 쿠션 이끼 언덕',
+        desc: '식물들 사이 바닥을 덮어주는 폭신폭신한 녹색 이끼 덩어리 스티커',
+        detail: 'standalone plush mound of vibrant velvety green cushion moss with natural rounded contours. Pure isolated moss patch, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '이슬 맺힌 미니 고사리 잎사귀',
+        desc: '테라리움 뒷면에 깊이감을 주는 하늘하늘한 미니 고사리 스티커',
+        detail: 'standalone delicate miniature maidenhair fern frond with tiny fresh green leaflets and sparkling dewdrops. Pure isolated fern, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '은빛 틸란드시아 에어플랜트',
+        desc: '흙 없이 바위나 유목 위에 얹는 공중식물 틸란드시아 스티커',
+        detail: 'standalone sculptural silver-green tillandsia air plant with curling spiky leaves. Pure isolated air plant, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '행운의 빨간 무당벌레',
+        desc: '다육이 잎이나 조약돌 위에 살포시 올려놓는 귀여운 무당벌레 스티커',
+        detail: 'standalone cute shiny little red ladybug with black spots crawling playfully. Pure isolated tiny insect creature, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '부드러운 강돌 조약돌 세트',
+        desc: '이끼 주변에 자연스럽게 흩뿌려주는 둥근 강돌 자갈들 스티커',
+        detail: 'standalone cluster of smooth rounded river pebbles in soothing grey, cream, and terracotta tones. Pure isolated pebble stones, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '가을 참나무 도토리와 잎사귀',
+        desc: '테라리움 바닥에 숲속 무드를 더해주는 미니 도토리 스티커',
+        detail: 'standalone cute miniature glossy brown acorn with its textured cap and a small dried oak leaf. Pure isolated woodland charm, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '파스텔 야생 달팽이',
+        desc: '유리병 안쪽 벽이나 이끼 언덕을 기어가는 귀여운 달팽이 스티커',
+        detail: 'standalone cute pastel garden snail with a spiral shell and curious little antennae. Pure isolated snail, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '보라빛 미니 꽃망울 다육이',
+        desc: '화사한 색감 포인트를 주는 꽃 모양 미니 다육이 스티커',
+        detail: 'standalone charming miniature lilac-purple rosette succulent with delicate bloom petals. Pure isolated succulent, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '황금빛 잎맥 피토니아 잎사귀',
+        desc: '그물 잎맥이 매력적인 감성 숲속 식물 피토니아 스티커',
+        detail: 'standalone single fittonia nerve plant leaf with intricate golden-white web veins on emerald green. Pure isolated foliage, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '앤티크 유목 가지 (나뭇가지)',
+        desc: '테라리움 중앙에 구도를 잡아주는 미니 유목 스티커',
+        detail: 'standalone miniature weathered rustic driftwood branch with natural curves and bark grain. Pure isolated wood piece, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '영롱한 보라빛 자수정 크리스탈',
+        desc: '마법 같은 힐링 에너지를 더해주는 영롱한 원석 결정 스티커',
+        detail: 'standalone sparkling raw amethyst purple crystal cluster with sharp translucent mineral facets. Pure isolated crystal stone, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '숲속 아기 다람쥐 미니 피규어',
+        desc: '이끼 정원 속에 쏙 세워둘 수 있는 깜찍한 아기 다람쥐 스티커',
+        detail: 'standalone miniature storybook baby chipmunk figurine sitting upright with its bushy tail curled cutely. Pure isolated figurine, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '영롱한 아침 이슬 물방울들',
+        desc: '유리병 안쪽이나 식물 잎에 얹어주는 반짝이는 이슬 스티커',
+        detail: 'standalone cluster of sparkling clean transparent water dew drops catching morning light. Pure isolated droplet effects, NO jar, NO background, crisp white die-cut border'
+      },
+      {
+        name: '사랑스러운 하트 호야 다육이 잎',
+        desc: '테라리움에 사랑스러움을 더하는 완벽한 하트 모양 다육 잎 스티커',
+        detail: 'standalone single plump sweetheart hoya leaf in a perfect romantic heart shape planted in a tiny soil base. Pure isolated plant, NO jar, NO background, crisp white die-cut border'
+      }
+    ][i];
+
+    return {
+      id: `diy-terrarium-20-pack-${num}`,
+      name: `🪴 [테라리움 DIY ${num}/20] ${items.name}`,
+      animal: 'DIY Terrarium 20 Pack',
+      animalValue: '',
+      affinityObject: items.name,
+      theme: 'DIY Terrarium 20 Pack',
+      phrase: '',
+      description: items.desc,
+      prompt: `A cute die-cut sticker design featuring: ${items.detail}. CRITICAL: Pure visual artwork ONLY with NO garbled words, NO text. Thick crisp white die-cut border, pure solid white background (#FFFFFF). High resolution vector sticker aesthetic. ${TERRARIUM_RULES_PROMPT_SUFFIX_NO_TEXT}`
+    };
+  }) as unknown as StickerPreset[]
+];
+
 export function buildStickerPrompt(
   animalName: string,
   affinityObject: string,

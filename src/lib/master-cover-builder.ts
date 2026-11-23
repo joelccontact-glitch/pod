@@ -337,6 +337,18 @@ export async function createCompositeMasterCover(
     ribbonColor = '#0F766E';
     ribbonFold = '#042F2E';
     ribbonOutline = '#0A1E1C';
+  } else if (subType === 'diyaquarium' || optTitle.includes('diyaquarium') || optTitle.includes('diy-aquarium') || optTitle.includes('어항 diy') || optTitle.includes('어항 꾸미기') || optTitle.includes('aquarium builder')) {
+    seriesTitle = 'DIY AQUARIUM KIT';
+    titleColor = '#0369A1'; // Deep Ocean Blue
+    ribbonColor = '#0284C7'; // Vivid Sky Blue ribbon
+    ribbonFold = '#082F49';
+    ribbonOutline = '#081C2E';
+  } else if (subType === 'diyterrarium' || optTitle.includes('diyterrarium') || optTitle.includes('diy-terrarium') || optTitle.includes('테라리움 diy') || optTitle.includes('테라리움 꾸미기') || optTitle.includes('terrarium builder')) {
+    seriesTitle = 'DIY TERRARIUM KIT';
+    titleColor = '#0F766E'; // Lush Botanical Teal
+    ribbonColor = '#059669'; // Fresh Emerald Jade ribbon
+    ribbonFold = '#064E3B';
+    ribbonOutline = '#062820';
   } else if (subType === 'saltaquarium' || optTitle.includes('saltaquarium') || optTitle.includes('해수어')) {
     seriesTitle = 'SALTWATER AQUARIUM';
     titleColor = '#0369A1';

@@ -25,6 +25,8 @@ import {
   THANKSGIVING_STANDALONE_20_SERIES,
   BOOKTOK_20_SERIES,
   ANIMAL_BOOK_CLUB_20_SERIES,
+  DIY_AQUARIUM_20_SERIES,
+  DIY_TERRARIUM_20_SERIES,
   VINTAGE_SERIF_20_SERIES,
   AXOLOTL_EMOTES_20_SERIES,
   AXOLOTL_20_SERIES,
@@ -195,6 +197,8 @@ const getDesignCategoryKey = (d: any): string => {
   if (presetId.includes('mothersday')) return 'mothersday';
   if (presetId.includes('fathersday')) return 'fathersday';
   if (presetId.includes('july4th')) return 'july4th';
+  if (presetId.includes('diy-aquarium') || presetId.includes('diyaquarium')) return 'diyaquarium';
+  if (presetId.includes('diy-terrarium') || presetId.includes('diyterrarium')) return 'diyterrarium';
   if (presetId.includes('backtoschool')) return 'backtoschool';
   if (presetId.includes('newyear')) return 'newyear';
   if (presetId.includes('vivarium')) return 'vivarium';
@@ -231,6 +235,8 @@ const getDesignCategoryKey = (d: any): string => {
   if (title.includes('열대어') || title.includes('freshaquarium') || title.includes('fresh aquarium')) return 'freshaquarium';
   if (title.includes('테라리움') || title.includes('terrarium')) return 'terrarium';
   if (title.includes('빈티지') || title.includes('세리프') || title.includes('vintageserif') || title.includes('vintage serif')) return 'vintageserif';
+  if (title.includes('어항 diy') || title.includes('어항 꾸미기') || title.includes('diyaquarium') || title.includes('aquarium builder')) return 'diyaquarium';
+  if (title.includes('테라리움 diy') || title.includes('테라리움 꾸미기') || title.includes('diyterrarium') || title.includes('terrarium builder')) return 'diyterrarium';
   if (title.includes('아기 동물 북클럽') || title.includes('아기동물 북클럽') || title.includes('animal book') || title.includes('animalbookclub')) return 'animalbookclub';
   if (title.includes('북톡') || title.includes('독서') || title.includes('booktok') || title.includes('book club') || title.includes('kindle')) return 'booktok';
 
@@ -238,6 +244,8 @@ const getDesignCategoryKey = (d: any): string => {
 };
 
 const getStickerSeriesTitle = (tab: string) => {
+  if (tab.startsWith('diyaquarium20')) return '🐠 [DIY 꾸미기] 나만의 어항 만들기 키트 20종 (큰 어항 + 해양생물 19종)';
+  if (tab.startsWith('diyterrarium20')) return '🪴 [DIY 꾸미기] 나만의 테라리움 만들기 키트 20종 (큰 유리병 + 식물 19종)';
   if (tab.startsWith('foodimal20')) return '🍓 푸디멀 & 카와이 음식 동물 20종 스티커 팩';
   if (tab.startsWith('cozygamer20')) return '🎮 코지 파스텔 게이머 20종 스티커 팩';
   if (tab.startsWith('magicjar20')) return '🧪 미니어처 유리병 & 마법 포션 20종 스티커 팩';
@@ -265,6 +273,8 @@ const getStickerSeriesTitle = (tab: string) => {
 };
 
 const getPresetSeriesList = (tab: string): StickerPreset[] => {
+  if (tab === 'diyaquarium20') return DIY_AQUARIUM_20_SERIES;
+  if (tab === 'diyterrarium20') return DIY_TERRARIUM_20_SERIES;
   if (tab === 'foodimal20') return FOODIMAL_20_SERIES;
   if (tab === 'cozygamer20') return COZY_GAMER_20_SERIES;
   if (tab === 'magicjar20') return MAGIC_JAR_20_SERIES;
@@ -377,6 +387,12 @@ export const getPackPresetsInfo = (coverDesign: any): PackPresetsInfo => {
   }
   if (categoryKey === 'hangul' || allText.includes('hangul') || allText.includes('한글')) {
     return { themeKey: 'hangul', isSingleSeries20Theme: true, vesselSeries: HANGUL_20_SERIES, standaloneSeries: null };
+  }
+  if (categoryKey === 'diyaquarium' || allText.includes('diyaquarium') || allText.includes('어항 diy') || allText.includes('어항 꾸미기') || allText.includes('aquarium builder')) {
+    return { themeKey: 'diyaquarium', isSingleSeries20Theme: true, vesselSeries: DIY_AQUARIUM_20_SERIES, standaloneSeries: null };
+  }
+  if (categoryKey === 'diyterrarium' || allText.includes('diyterrarium') || allText.includes('테라리움 diy') || allText.includes('테라리움 꾸미기') || allText.includes('terrarium builder')) {
+    return { themeKey: 'diyterrarium', isSingleSeries20Theme: true, vesselSeries: DIY_TERRARIUM_20_SERIES, standaloneSeries: null };
   }
   if (categoryKey === 'animalbookclub' || allText.includes('animalbookclub') || allText.includes('아기 동물 북클럽') || allText.includes('아기동물')) {
     return { themeKey: 'animalbookclub', isSingleSeries20Theme: true, vesselSeries: ANIMAL_BOOK_CLUB_20_SERIES, standaloneSeries: null };
@@ -724,6 +740,8 @@ export default function Home() {
     vivarium: 0,
     saltaquarium: 0,
     freshaquarium: 0,
+    diyaquarium: 0,
+    diyterrarium: 0,
     animalbookclub: 0,
     booktok: 0,
     christmas: 0,
@@ -772,6 +790,8 @@ export default function Home() {
   const [isStickerBannerExpanded, setIsStickerBannerExpanded] = useState(false); // Collapsed by default
   const [isPresetGridExpanded, setIsPresetGridExpanded] = useState(false); // Collapsed by default
   const [selectedStickerSeriesTab, setSelectedStickerSeriesTab] = useState<
+    | 'diyaquarium20'
+    | 'diyterrarium20'
     | 'foodimal20'
     | 'cozygamer20'
     | 'magicjar20'
@@ -3907,6 +3927,12 @@ export default function Home() {
     } else if (currentTab === 'hangul20') {
       bundleName = 'Hangul_K_Vibe_20_Stickers_Bundle';
       seriesTitle = '[K-감성 한글 & 아기 동물 (20종)]';
+    } else if (currentTab === 'diyaquarium20') {
+      bundleName = 'DIY_Aquarium_Builder_20_Stickers_Bundle';
+      seriesTitle = '[어항 꾸미기 DIY 키트 (20종)]';
+    } else if (currentTab === 'diyterrarium20') {
+      bundleName = 'DIY_Terrarium_Builder_20_Stickers_Bundle';
+      seriesTitle = '[테라리움 꾸미기 DIY 키트 (20종)]';
     } else if (currentTab === 'animalbookclub20') {
       bundleName = 'Animal_Book_Club_20_Stickers_Bundle';
       seriesTitle = '[안경 쓴 아기 동물들의 북클럽 (20종)]';
@@ -3975,6 +4001,10 @@ export default function Home() {
           return sub === 'socialbattery' || presetId.startsWith('social-battery') || presetId.startsWith('socialbattery') || textToScan.includes('social battery') || textToScan.includes('사회적 배터리') || textToScan.includes('내향');
         } else if (currentTab === 'hangul20') {
           return sub === 'hangul' || presetId.startsWith('hangul') || textToScan.includes('hangul') || textToScan.includes('한글') || textToScan.includes('k-감성') || textToScan.includes('대박') || textToScan.includes('괜찮아');
+        } else if (currentTab === 'diyaquarium20') {
+          return sub === 'diyaquarium' || presetId.startsWith('diy-aquarium') || textToScan.includes('diyaquarium') || textToScan.includes('어항 diy') || textToScan.includes('어항 꾸미기');
+        } else if (currentTab === 'diyterrarium20') {
+          return sub === 'diyterrarium' || presetId.startsWith('diy-terrarium') || textToScan.includes('diyterrarium') || textToScan.includes('테라리움 diy') || textToScan.includes('테라리움 꾸미기');
         } else if (currentTab === 'animalbookclub20') {
           return sub === 'animalbookclub' || presetId.startsWith('animalbookclub') || textToScan.includes('animalbookclub') || textToScan.includes('아기 동물 북클럽') || textToScan.includes('아기동물');
         } else if (currentTab === 'booktok20') {
@@ -4178,6 +4208,16 @@ export default function Home() {
       targetStandalonePresets = HANGUL_20_SERIES;
       packName = '[K-감성 한글 & 아기 동물 20종 스티커 팩]';
       subKey = 'hangul';
+    } else if (baseType.startsWith('diyaquarium')) {
+      targetPresets = DIY_AQUARIUM_20_SERIES;
+      targetStandalonePresets = DIY_AQUARIUM_20_SERIES;
+      packName = '[어항 꾸미기 DIY 키트 20종 스티커 팩]';
+      subKey = 'diyaquarium';
+    } else if (baseType.startsWith('diyterrarium')) {
+      targetPresets = DIY_TERRARIUM_20_SERIES;
+      targetStandalonePresets = DIY_TERRARIUM_20_SERIES;
+      packName = '[테라리움 꾸미기 DIY 키트 20종 스티커 팩]';
+      subKey = 'diyterrarium';
     } else if (baseType.startsWith('animalbookclub')) {
       targetPresets = ANIMAL_BOOK_CLUB_20_SERIES;
       targetStandalonePresets = ANIMAL_BOOK_CLUB_20_SERIES;
@@ -5476,7 +5516,7 @@ export default function Home() {
                   </p>
 
                   <div className="flex flex-col sm:flex-row items-center gap-2">
-                    {!['foodimal20', 'cozygamer20', 'magicjar20', 'axolotlemote20', 'axolotl20', 'deepsea20', 'dessert20', 'socialbattery20', 'hangul20', 'animalbookclub20', 'booktok20'].includes(selectedStickerSeriesTab) && (
+                    {!['foodimal20', 'cozygamer20', 'magicjar20', 'axolotlemote20', 'axolotl20', 'deepsea20', 'dessert20', 'socialbattery20', 'hangul20', 'diyaquarium20', 'diyterrarium20', 'animalbookclub20', 'booktok20'].includes(selectedStickerSeriesTab) && (
                       <button
                         onClick={() => handleBatchGenerateSeries(`${selectedStickerSeriesTab}_both`)}
                         disabled={isBatchGenerating}
@@ -5548,6 +5588,10 @@ export default function Home() {
                     }}
                     className="w-full bg-white text-teal-950 font-extrabold text-xs sm:text-sm py-2 px-3 rounded-xl border-2 border-teal-600 shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-400 cursor-pointer"
                   >
+                    <optgroup label="🎨 DIY 꾸미기 & 키트 테마 (NEW - 강력 추천)">
+                      <option value="diyaquarium20">🐠 [DIY 꾸미기] 나만의 어항 만들기 키트 (큰 어항 + 해양생물 19종)</option>
+                      <option value="diyterrarium20">🪴 [DIY 꾸미기] 나만의 테라리움 만들기 키트 (큰 유리병 + 식물 19종)</option>
+                    </optgroup>
                     <optgroup label="🌟 신규 인기 틈새 테마 (NEW)">
                       <option value="foodimal20">🍓 푸디멀 & 카와이 음식 동물 20종 (차별화 1위)</option>
                       <option value="cozygamer20">🎮 코지 파스텔 게이머 20종 (차별화 2위)</option>
@@ -5769,6 +5813,10 @@ export default function Home() {
                   className="w-full bg-white text-teal-950 font-bold text-xs sm:text-sm py-2 px-3 rounded-xl border-2 border-teal-500 shadow-xs focus:outline-none focus:ring-2 focus:ring-teal-400 cursor-pointer"
                 >
                   <option value="all">🌐 전체 테마 보기 (총 {stickerSubCounts.all || stickerCount}장)</option>
+                  <optgroup label="🎨 DIY 꾸미기 & 키트 테마">
+                    <option value="diyaquarium">🐠 어항 꾸미기 DIY ({stickerSubCounts.diyaquarium || 0}장)</option>
+                    <option value="diyterrarium">🪴 테라리움 꾸미기 DIY ({stickerSubCounts.diyterrarium || 0}장)</option>
+                  </optgroup>
                   <optgroup label="🌟 신규 인기 틈새 테마">
                     <option value="foodimal">🍓 푸디멀 & 카와이 음식 동물 ({stickerSubCounts.foodimal || 0}장)</option>
                     <option value="cozygamer">🎮 코지 파스텔 게이머 ({stickerSubCounts.cozygamer || 0}장)</option>
