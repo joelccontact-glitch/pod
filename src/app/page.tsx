@@ -1159,11 +1159,13 @@ export default function Home() {
 
     try {
       const currentThemeTitle = selectedPackCover?.title || selectedPackCover?.topic || selectedStickerSeriesTab || '';
+      const currentSubType = selectedPackCover?.sticker_sub || (selectedPackCover ? getDesignCategoryKey(selectedPackCover) : '');
 
       const pages = await generateA4StickerSheets(list, {
         background: bg,
         pageSize: 20,
         title: currentThemeTitle,
+        subType: currentSubType,
         onProgress: (current, total, label) => {
           setA4SheetProgress({ current, total, label });
         },
@@ -3627,11 +3629,13 @@ export default function Home() {
 
         try {
           const rawBundleTitle = items[0]?.title || items[0]?.topic || sessionName || selectedStickerSeriesTab || '';
+          const rawSubType = items[0]?.sticker_sub || (items[0] ? getDesignCategoryKey(items[0]) : '');
 
           // Efficiently generate BOTH Transparent (Cricut) and White (Home Printers) A4 sheets in a single pass
           const { transparentPages, whitePages } = await generateA4StickerSheetsPair(processedStickers, {
             pageSize: 20,
             title: rawBundleTitle,
+            subType: rawSubType,
           });
 
           // 1. Transparent Background A4 Sheets (Optimized for Cricut / Silhouette cutting machines)
@@ -8512,8 +8516,8 @@ export default function Home() {
                   </div>
                 ) : a4SheetPages.length > 0 && a4SheetPages[currentA4PageIndex] ? (
                   <div className="max-w-md w-full shadow-2xl rounded-2xl overflow-hidden border border-gray-300 transition-all relative">
-                    {/* Floating Page Badge */}
-                    <div className="absolute top-3 left-3 bg-black/75 backdrop-blur-xs text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-md z-10 flex items-center gap-1.5">
+                    {/* Floating Page Badge - Moved to top-right with high contrast to avoid obscuring canvas titles */}
+                    <div className="absolute top-2.5 right-2.5 bg-black/80 backdrop-blur-xs text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full shadow-md z-10 flex items-center gap-1.5 border border-white/20">
                       <span>📄</span>
                       <span>
                         {a4SheetPages.length > 1

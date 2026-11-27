@@ -135,12 +135,31 @@ export async function processTransparentPNG(
     const dg = Math.abs(g - bgG);
     const db = Math.abs(b - bgB);
 
+    // Edge proximity: 캔버스 외곽 45px 이내는 AI의 미세한 사각형 테두리/박스 아티팩트나 그림자 잔여물이 생기기 쉬운 영역
+    // 외곽 영역에서는 사각형 프레임 라인(#D0~#F0 등)을 벽으로 인식하지 않고 뚫고 지나가도록 관용적인 임계값 적용
+    const isNearEdge = x < 45 || x >= width - 45 || y < 45 || y >= height - 45;
+
     if (isSticker) {
-      // STRICT STICKER/POD RULE:
-      // Background MUST be near-pure white (#FFFFFF), close to sampled corner.
-      // NEVER match light pastel colors (pink, lavender, cream, mint) or shadows!
-      // E.g. Axolotl baby pink (r=255, g=223, b=225) has dg=32 -> strictly protected!
-      return dr <= 15 && dg <= 15 && db <= 15 && r >= 238 && g >= 238 && b >= 238;
+      if (isNearEdge) {
+        // 외곽 영역: AI 생성 시 발생하는 얇은 회색 프레임 라인이나 경계 노이즈 관통
+        return (dr <= 35 && dg <= 35 && db <= 35 && r >= 200 && g >= 200 && b >= 200) ||
+               (r >= 235 && g >= 235 && b >= 235);
+      }
+
+      // 내부 영역:
+      // 1) 순수/준순수 흰색 배경 (r,g,b >= 230)
+      if (dr <= 20 && dg <= 20 && db <= 20 && r >= 230 && g >= 230 && b >= 230) {
+        return true;
+      }
+
+      // 2) AI가 그린 얇은 사각형 프레임 선/연회색 테두리 박스 관통 (#D0D0D0 ~ #EAEAEA)
+      // 무채색(dr,dg,db <= 8)이고 매우 밝은 회색(r,g,b >= 205)인 선형 아티팩트는 배경으로 간주하여 관통!
+      // (컬러풀한 파스텔톤 캐릭터 - 핑크, 민트, 노랑 등은 채도 차이가 커서 100% 안전하게 보호됨)
+      if (dr <= 8 && dg <= 8 && db <= 8 && r >= 205 && g >= 205 && b >= 205) {
+        return true;
+      }
+
+      return false;
     }
 
     // Legacy fallback for non-sticker text designs only

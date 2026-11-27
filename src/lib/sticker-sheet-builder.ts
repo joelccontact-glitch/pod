@@ -65,6 +65,12 @@ export function getThemeEnglishTitle(categoryOrTitle: string, stickerCount: numb
   if (t.includes('hangul') || t.includes('한글')) {
     return `${countStr} CUTE KOREAN HANGUL STICKER PACK`;
   }
+  if (t.includes('diyaquarium') || t.includes('diy-aquarium') || t.includes('어항 diy') || t.includes('어항 꾸미기') || t.includes('aquarium builder')) {
+    return `${countStr} CUTE DIY AQUARIUM BUILDER KIT`;
+  }
+  if (t.includes('diyterrarium') || t.includes('diy-terrarium') || t.includes('테라리움 diy') || t.includes('테라리움 꾸미기') || t.includes('terrarium builder')) {
+    return `${countStr} CUTE DIY BOTANICAL TERRARIUM KIT`;
+  }
   if (t.includes('terrarium') || t.includes('테라리움')) {
     return `${countStr} CUTE BOTANICAL TERRARIUM STICKER PACK`;
   }
@@ -203,13 +209,13 @@ function drawCommercialBanners(
   // Top Main Title
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const mainFontSize = Math.round(72 * scaleRatio);
+  const mainFontSize = Math.round(64 * scaleRatio);
   ctx.font = `900 ${mainFontSize}px Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
   ctx.fillStyle = '#7C2D12'; // Deep rich autumn / bold rust
 
   const resolvedTitle = getThemeEnglishTitle(titleText || '');
   const displayTitle = totalPages > 1 ? `${resolvedTitle} (PAGE ${pageIndex + 1}/${totalPages})` : resolvedTitle;
-  ctx.fillText(displayTitle, canvasWidth / 2, Math.round(102 * scaleRatio));
+  ctx.fillText(displayTitle, canvasWidth / 2, Math.round(100 * scaleRatio));
 
   // Top Ribbon Banner for "PNG DIGITAL STICKERS • GOODNOTES & PRINTABLE"
   const ribbonW = Math.round(canvasWidth * 0.88);
@@ -351,7 +357,9 @@ export async function generateA4StickerSheet(
   }
 
   // Standard 4x5 grid (up to 20 items per sheet)
-  const isDIY = options.subType === 'diyaquarium' || options.subType === 'diyterrarium' || (options.title || '').toLowerCase().includes('diy');
+  const firstItemText = ((stickers[0]?.name || '') + ' ' + (stickers[0]?.title || '') + ' ' + (stickers[0]?.desc || '') + ' ' + (stickers[0]?.prompt || '')).toLowerCase();
+  const isFirstItemBase = firstItemText.includes('베이스') || firstItemText.includes('꾸미기용 배경') || firstItemText.includes('빈 유리병') || firstItemText.includes('빈 메이슨저') || firstItemText.includes('빈 해수어항');
+  const isDIY = options.subType === 'diyaquarium' || options.subType === 'diyterrarium' || (options.title || '').toLowerCase().includes('diy') || isFirstItemBase;
   const isDIYPage1 = isDIY && (!options.pageIndex || options.pageIndex === 0) && stickers.length >= 8;
 
   const count = Math.min(stickers.length, 20);
@@ -375,19 +383,21 @@ export async function generateA4StickerSheet(
   const usableHeight = canvasHeight - usableTop - marginY - footerHeight;
   const total = count;
 
-  // DIY Activity Sheet Special Layout (Large Hero Tank at Top + 10-12 Cutout Stickers Below)
+  // DIY Activity Sheet Special Layout (Large Hero Tank at Top + All 19 Cutout Stickers Below in 5x4 Grid)
   if (isDIYPage1) {
-    const heroH = Math.round(usableHeight * 0.44);
-    const heroW = Math.round(usableWidth * 0.78);
+    const heroH = Math.round(usableHeight * 0.38);
+    const heroW = Math.round(usableWidth * 0.76);
     const heroX = marginX + Math.round((usableWidth - heroW) / 2);
     const heroY = usableTop + Math.round(10 * scaleRatio);
 
-    const decorTop = heroY + heroH + Math.round(40 * scaleRatio);
+    const decorTop = heroY + heroH + Math.round(28 * scaleRatio);
     const decorH = usableHeight - (decorTop - usableTop);
-    const decorCols = 4;
-    const decorRows = 3; // 12 cut-out elements below hero tank
-    const decorCellW = (usableWidth - (decorCols - 1) * gapX) / decorCols;
-    const decorCellH = (decorH - (decorRows - 1) * gapY) / decorRows;
+    const decorCols = 5;
+    const decorRows = 4; // 20 slots for all 19 cutout elements (zero missing!)
+    const decorGapX = Math.round(30 * scaleRatio);
+    const decorGapY = Math.round(26 * scaleRatio);
+    const decorCellW = (usableWidth - (decorCols - 1) * decorGapX) / decorCols;
+    const decorCellH = (decorH - (decorRows - 1) * decorGapY) / decorRows;
 
     for (let i = 0; i < count; i++) {
       const d = stickers[i];
@@ -414,15 +424,26 @@ export async function generateA4StickerSheet(
           const drawX = heroX + (heroW - drawW) / 2;
           const drawY = heroY + (heroH - drawH) / 2;
           ctx.drawImage(stickerImg, bbox.x, bbox.y, bbox.w, bbox.h, drawX, drawY, drawW, drawH);
-        } else if (i <= 12) {
-          // --- 12 CUT-OUT DECOR STICKERS BELOW ---
+
+          // Subtle DIY Cut & Decorate Guide Badge below the hero base container
+          if (background === 'white') {
+            ctx.save();
+            ctx.fillStyle = '#0F766E';
+            ctx.font = `bold ${Math.round(22 * scaleRatio)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText('✂️ DIY Activity: Cut out stickers below & stick them inside to decorate!', canvasWidth / 2, heroY + heroH + Math.round(5 * scaleRatio));
+            ctx.restore();
+          }
+        } else {
+          // --- ALL 19 CUT-OUT DECOR STICKERS BELOW (5 cols x 4 rows) ---
           const idx = i - 1;
           const col = idx % decorCols;
           const row = Math.floor(idx / decorCols);
-          const cellX = marginX + col * (decorCellW + gapX);
-          const cellY = decorTop + row * (decorCellH + gapY);
+          const cellX = marginX + col * (decorCellW + decorGapX);
+          const cellY = decorTop + row * (decorCellH + decorGapY);
 
-          const pad = Math.round(14 * scaleRatio);
+          const pad = Math.round(10 * scaleRatio);
           const maxW = decorCellW - pad * 2;
           const maxH = decorCellH - pad * 2;
           const scale = Math.min(maxW / bbox.w, maxH / bbox.h);
@@ -435,6 +456,39 @@ export async function generateA4StickerSheet(
       } catch (err) {
         console.error(`Error processing DIY sticker ${i + 1} for A4 sheet:`, err);
       }
+    }
+
+    // Render decorative activity badge in the 20th slot (last cell)
+    if (count <= 20) {
+      const lastCellCol = 4;
+      const lastCellRow = 3;
+      const cellX = marginX + lastCellCol * (decorCellW + decorGapX);
+      const cellY = decorTop + lastCellRow * (decorCellH + decorGapY);
+      ctx.save();
+      ctx.fillStyle = background === 'white' ? '#F0FDFA' : 'rgba(240, 253, 250, 0.4)';
+      ctx.strokeStyle = '#0D9488';
+      ctx.lineWidth = 4 * scaleRatio;
+      const bW = decorCellW - 14 * scaleRatio;
+      const bH = decorCellH - 14 * scaleRatio;
+      const bX = cellX + 7 * scaleRatio;
+      const bY = cellY + 7 * scaleRatio;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(bX, bY, bW, bH, 16 * scaleRatio);
+      } else {
+        ctx.rect(bX, bY, bW, bH);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0F766E';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `bold ${Math.round(26 * scaleRatio)}px sans-serif`;
+      ctx.fillText('✨ DIY KIT ✨', bX + bW / 2, bY + bH / 2 - 14 * scaleRatio);
+      ctx.font = `${Math.round(19 * scaleRatio)}px sans-serif`;
+      ctx.fillText('Cut & Decorate!', bX + bW / 2, bY + bH / 2 + 18 * scaleRatio);
+      ctx.restore();
     }
   } else {
     // --- Standard Uniform Grid Layout (Default) ---
