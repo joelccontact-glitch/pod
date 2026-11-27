@@ -8261,7 +8261,7 @@ export default function Home() {
 
                           {/* Image Preview */}
                           <div 
-                            className="aspect-square bg-gray-100 relative overflow-hidden cursor-pointer"
+                            className="aspect-square bg-gray-50/80 relative overflow-hidden cursor-pointer flex items-center justify-center p-2.5"
                             onClick={() => {
                               setSelectedDesign(sticker);
                               if (sticker.recommended_mockup) {
@@ -8273,7 +8273,7 @@ export default function Home() {
                               src={sticker.image_url}
                               alt={sticker.title || `Sticker #${idx + 1}`}
                               loading="lazy"
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300 drop-shadow-xs"
                             />
                             <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                               <span className="bg-white/90 text-teal-900 text-xs font-bold px-3 py-1.5 rounded-xl shadow-md">

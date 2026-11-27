@@ -2634,7 +2634,7 @@ STRICT NO LAND ANIMALS: Absolutely NO cats, dogs, or land animals. Pure marine a
       {
         name: '주황색 아기 크라운피쉬 (니모)',
         desc: '수조 속에 자유롭게 붙여 넣을 수 있는 단독 주황색 아기 흰동가리 스티커',
-        detail: 'standalone single cute orange baby clownfish (nemo) swimming gracefully to the right, vibrant orange and white stripes with black outlines. Pure isolated fish, NO tank, NO background, crisp white die-cut border'
+        detail: 'standalone single tiny petite cute miniature orange baby clownfish (nemo) swimming gracefully to the right, vibrant orange and white stripes with black outlines. Petite miniature scale with generous surrounding white space to fit naturally inside a desktop aquarium, NOT zoomed in, NOT oversized macro. Pure isolated fish, NO tank, NO background, crisp white die-cut border'
       },
       {
         name: '비비드 블루탱 (도리)',
@@ -2728,6 +2728,10 @@ STRICT NO LAND ANIMALS: Absolutely NO cats, dogs, or land animals. Pure marine a
       }
     ][i];
 
+    const scaleConstraint = num >= 2 
+      ? 'CRITICAL SCALE & PADDING: Tiny petite miniature cutout element centered with generous wide white margins on all sides (30-40% padding). Absolutely NEVER draw a giant zoomed-in macro subject, NEVER fill the full frame edges. Must look like a tiny cute piece ready to place inside a desktop aquarium.' 
+      : '';
+
     return {
       id: `diy-aquarium-20-pack-${num}`,
       name: `🐠 [어항 DIY ${num}/20] ${items.name}`,
@@ -2737,7 +2741,7 @@ STRICT NO LAND ANIMALS: Absolutely NO cats, dogs, or land animals. Pure marine a
       theme: 'DIY Aquarium 20 Pack',
       phrase: '',
       description: items.desc,
-      prompt: `A cute die-cut sticker design featuring: ${items.detail}. CRITICAL: Pure visual artwork ONLY with NO garbled words, NO text. Thick crisp white die-cut border, pure solid white background (#FFFFFF). High resolution vector sticker aesthetic. ${AQUARIUM_RULES_PROMPT_SUFFIX_NO_TEXT}`
+      prompt: `A cute die-cut sticker design featuring: ${items.detail}. ${scaleConstraint} CRITICAL: Pure visual artwork ONLY with NO garbled words, NO text. Thick crisp white die-cut border, pure solid white background (#FFFFFF). High resolution vector sticker aesthetic. ${AQUARIUM_RULES_PROMPT_SUFFIX_NO_TEXT}`
     };
   }) as unknown as StickerPreset[]
 ];
@@ -2863,6 +2867,10 @@ CRITICAL: The image MUST have a pure solid white background (#FFFFFF). NEVER gen
       }
     ][i];
 
+    const scaleConstraint = num >= 2 
+      ? 'CRITICAL SCALE & PADDING: Tiny petite miniature cutout element centered with generous wide white margins on all sides (30-40% padding). Absolutely NEVER draw a giant zoomed-in macro subject, NEVER fill the full frame edges. Must look like a tiny cute piece ready to place inside a glass terrarium jar.' 
+      : '';
+
     return {
       id: `diy-terrarium-20-pack-${num}`,
       name: `🪴 [테라리움 DIY ${num}/20] ${items.name}`,
@@ -2872,7 +2880,7 @@ CRITICAL: The image MUST have a pure solid white background (#FFFFFF). NEVER gen
       theme: 'DIY Terrarium 20 Pack',
       phrase: '',
       description: items.desc,
-      prompt: `A cute die-cut sticker design featuring: ${items.detail}. CRITICAL: Pure visual artwork ONLY with NO garbled words, NO text. Thick crisp white die-cut border, pure solid white background (#FFFFFF). High resolution vector sticker aesthetic. ${TERRARIUM_RULES_PROMPT_SUFFIX_NO_TEXT}`
+      prompt: `A cute die-cut sticker design featuring: ${items.detail}. ${scaleConstraint} CRITICAL: Pure visual artwork ONLY with NO garbled words, NO text. Thick crisp white die-cut border, pure solid white background (#FFFFFF). High resolution vector sticker aesthetic. ${TERRARIUM_RULES_PROMPT_SUFFIX_NO_TEXT}`
     };
   }) as unknown as StickerPreset[]
 ];
