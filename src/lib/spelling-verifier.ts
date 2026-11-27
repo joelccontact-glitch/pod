@@ -183,12 +183,16 @@ export function cleanPromptFor2DVector(rawPrompt: string): string {
 export function buildEnforced2DVectorPrompt(rawPrompt: string, spellingInstruction?: string, isSticker: boolean = false): string {
   const isStickerDetected = isSticker || /sticker|die-cut|decal|digital download|booktok|terrarium|vivarium|aquarium|standalone/i.test(rawPrompt);
 
-  // If rawPrompt is already a complete dedicated sticker preset prompt, preserve it completely
+  // If rawPrompt is already a complete dedicated sticker preset prompt, preserve it completely with Square 1:1 ratio guarantee
   if (rawPrompt.includes('CRITICAL STICKER RULES') || rawPrompt.includes('STRICT NO GLASS TANKS') || rawPrompt.includes('A cute die-cut sticker design')) {
-    return rawPrompt
+    let preserved = rawPrompt
       .replace(/\bt-shirt graphic illustration\b/gi, 'sticker illustration')
       .replace(/\bt-shirt design\b/gi, 'sticker design')
       .replace(/\bt-shirt\b/gi, 'sticker');
+    if (!preserved.includes('Square 1:1 ratio')) {
+      preserved = `Square 1:1 ratio 2D vector graphic sticker illustration. ${preserved}`;
+    }
+    return preserved;
   }
 
   const cleaned = cleanPromptFor2DVector(rawPrompt);

@@ -190,13 +190,14 @@ export const PYGMY_PUMPKIN_SERIES: StickerPreset[] = [
 export const AQUARIUM_RULES_PROMPT_SUFFIX_NO_TEXT = `CRITICAL STICKER RULES:
 1. Must have a crisp, thick, smooth white die-cut sticker border outlining the ENTIRE sticker design.
 2. Must have a PURE SOLID WHITE BACKGROUND (#FFFFFF). Absolutely NO background colors, scenery, or gradients outside the sticker border.
-3. STRICT TEXT RULE: Absolutely NO text, NO words, NO letters, NO phrases, NO typography, NO signatures, NO labels anywhere in the image. Pure graphic illustration art only.
-4. STRICT NON-REFLECTIVE GLASS RULE: Absolutely NO glass reflections, NO white glare streaks, NO diagonal shine strips across the glass container. The glass tank/jar must be completely clear and transparent without any white reflection lines so stickers can be layered seamlessly inside.
-5. STRICT NO MAMMALS/BIRDS IN AQUARIUM RULE: Absolutely NO sea otters, NO penguins, NO mammals, NO birds, NO land/aerial animals inside or trapped in any aquarium tank or glass container. ONLY real marine/freshwater fish, seahorses, jellyfish, sea anemones, corals, aquatic snails, shrimps, and water plants.
-6. STRICT WATER-FILLED AQUARIUM RULE: Every aquarium tank MUST be visibly filled with translucent blue aquatic water, featuring a clear rippling water surface line near the top rim.
-7. STRICT BUBBLE POSITION RULE: All water bubbles MUST stay 100% INSIDE the aquatic water inside the aquarium tank. Absolutely NO floating water bubbles outside the glass tank or floating in the air above the rim.
-8. TANK COMPOSITION RULE (EXACT STINGRAY TANK PERSPECTIVE): The rectangular glass aquarium tank MUST be drawn with its wide flat front glass panel facing forward toward the viewer (occupying 85% of the tank width with NO vertical line in the center). The camera is slightly elevated to reveal the top open rim and water surface, and one narrow side panel is visible on the side in gentle perspective to provide 3D box depth—exactly matching the iconic stingray saltwater tank layout. STRICTLY FORBIDDEN: NEVER draw in diamond corner-facing perspective where a sharp vertical edge divides the center. NEVER draw as a flat 2D frame. NO round bowls, NO cylinders.
-9. Vector sticker aesthetic, high contrast, vibrant cute kawaii illustration. Isolated cute artwork centered on a pure solid white background (#FFFFFF). Crisp bold black linework, flat vector colors.`;
+3. Square 1:1 ratio. The canvas MUST be a perfect 1:1 square ratio, NEVER widescreen, NEVER rectangular, NEVER landscape, NEVER pillarbox.
+4. STRICT TEXT RULE: Absolutely NO text, NO words, NO letters, NO phrases, NO typography, NO signatures, NO labels anywhere in the image. Pure graphic illustration art only.
+5. STRICT NON-REFLECTIVE GLASS RULE: Absolutely NO glass reflections, NO white glare streaks, NO diagonal shine strips across the glass container. The glass tank/jar must be completely clear and transparent without any white reflection lines so stickers can be layered seamlessly inside.
+6. STRICT NO MAMMALS/BIRDS IN AQUARIUM RULE: Absolutely NO sea otters, NO penguins, NO mammals, NO birds, NO land/aerial animals inside or trapped in any aquarium tank or glass container. ONLY real marine/freshwater fish, seahorses, jellyfish, sea anemones, corals, aquatic snails, shrimps, and water plants.
+7. STRICT WATER-FILLED AQUARIUM RULE: Every aquarium tank MUST be visibly filled with translucent blue aquatic water, featuring a clear rippling water surface line near the top rim.
+8. STRICT BUBBLE POSITION RULE: All water bubbles MUST stay 100% INSIDE the aquatic water inside the aquarium tank. Absolutely NO floating water bubbles outside the glass tank or floating in the air above the rim.
+9. TANK COMPOSITION RULE (EXACT STINGRAY TANK PERSPECTIVE): The rectangular glass aquarium tank MUST be drawn with its wide flat front glass panel facing forward toward the viewer (occupying 85% of the tank width with NO vertical line in the center). The camera is slightly elevated to reveal the top open rim and water surface, and one narrow side panel is visible on the side in gentle perspective to provide 3D box depth—exactly matching the iconic stingray saltwater tank layout. STRICTLY FORBIDDEN: NEVER draw in diamond corner-facing perspective where a sharp vertical edge divides the center. NEVER draw as a flat 2D frame. NO round bowls, NO cylinders.
+10. Vector sticker aesthetic, high contrast, vibrant cute kawaii illustration. Isolated cute artwork centered on a pure solid white background (#FFFFFF) with a square 1:1 canvas. Crisp bold black linework, flat vector colors.`;
 
 export const TERRARIUM_RULES_PROMPT_SUFFIX_NO_TEXT = `CRITICAL STICKER RULES:
 1. Must have a crisp, thick, smooth white die-cut sticker border outlining the ENTIRE sticker design.
@@ -2729,8 +2730,8 @@ STRICT NO LAND ANIMALS: Absolutely NO cats, dogs, or land animals. Pure marine a
     ][i];
 
     const scaleConstraint = num >= 2 
-      ? 'CRITICAL SCALE & PADDING: Tiny petite miniature cutout element centered with generous wide white margins on all sides (30-40% padding). Absolutely NEVER draw a giant zoomed-in macro subject, NEVER fill the full frame edges. Must look like a tiny cute piece ready to place inside a desktop aquarium.' 
-      : '';
+      ? 'CRITICAL SQUARE 1:1 RATIO & MINIATURE SCALE: Square 1:1 aspect ratio canvas. Centered tiny petite miniature cutout element with generous wide white margins on all sides (35-45% padding). Absolutely NEVER fill the horizontal frame, NEVER draw in widescreen, landscape, or rectangular ratio. Must look like a tiny cute piece ready to place inside a desktop aquarium.' 
+      : 'CRITICAL SQUARE 1:1 RATIO: Square 1:1 aspect ratio canvas. Centered clean aquarium tank.';
 
     return {
       id: `diy-aquarium-20-pack-${num}`,
@@ -2741,7 +2742,7 @@ STRICT NO LAND ANIMALS: Absolutely NO cats, dogs, or land animals. Pure marine a
       theme: 'DIY Aquarium 20 Pack',
       phrase: '',
       description: items.desc,
-      prompt: `A cute die-cut sticker design featuring: ${items.detail}. ${scaleConstraint} CRITICAL: Pure visual artwork ONLY with NO garbled words, NO text. Thick crisp white die-cut border, pure solid white background (#FFFFFF). High resolution vector sticker aesthetic. ${AQUARIUM_RULES_PROMPT_SUFFIX_NO_TEXT}`
+      prompt: `Square 1:1 ratio 2D vector graphic die-cut sticker design featuring: ${items.detail}. ${scaleConstraint} CRITICAL: Pure visual artwork ONLY with NO garbled words, NO text. Thick crisp white die-cut border, pure solid white background (#FFFFFF). High resolution vector sticker aesthetic. ${AQUARIUM_RULES_PROMPT_SUFFIX_NO_TEXT}`
     };
   }) as unknown as StickerPreset[]
 ];
@@ -2868,8 +2869,8 @@ CRITICAL: The image MUST have a pure solid white background (#FFFFFF). NEVER gen
     ][i];
 
     const scaleConstraint = num >= 2 
-      ? 'CRITICAL SCALE & PADDING: Tiny petite miniature cutout element centered with generous wide white margins on all sides (30-40% padding). Absolutely NEVER draw a giant zoomed-in macro subject, NEVER fill the full frame edges. Must look like a tiny cute piece ready to place inside a glass terrarium jar.' 
-      : '';
+      ? 'CRITICAL SQUARE 1:1 RATIO & MINIATURE SCALE: Square 1:1 aspect ratio canvas. Centered tiny petite miniature cutout element with generous wide white margins on all sides (35-45% padding). Absolutely NEVER fill the horizontal frame, NEVER draw in widescreen, landscape, or rectangular ratio. Must look like a tiny cute piece ready to place inside a glass terrarium jar.' 
+      : 'CRITICAL SQUARE 1:1 RATIO: Square 1:1 aspect ratio canvas. Centered clean terrarium container.';
 
     return {
       id: `diy-terrarium-20-pack-${num}`,
@@ -2880,7 +2881,7 @@ CRITICAL: The image MUST have a pure solid white background (#FFFFFF). NEVER gen
       theme: 'DIY Terrarium 20 Pack',
       phrase: '',
       description: items.desc,
-      prompt: `A cute die-cut sticker design featuring: ${items.detail}. ${scaleConstraint} CRITICAL: Pure visual artwork ONLY with NO garbled words, NO text. Thick crisp white die-cut border, pure solid white background (#FFFFFF). High resolution vector sticker aesthetic. ${TERRARIUM_RULES_PROMPT_SUFFIX_NO_TEXT}`
+      prompt: `Square 1:1 ratio 2D vector graphic die-cut sticker design featuring: ${items.detail}. ${scaleConstraint} CRITICAL: Pure visual artwork ONLY with NO garbled words, NO text. Thick crisp white die-cut border, pure solid white background (#FFFFFF). High resolution vector sticker aesthetic. ${TERRARIUM_RULES_PROMPT_SUFFIX_NO_TEXT}`
     };
   }) as unknown as StickerPreset[]
 ];
