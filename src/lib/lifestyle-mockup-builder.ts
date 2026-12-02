@@ -221,7 +221,9 @@ async function prepareStickerCanvases(stickers: any[], maxCount: number = 8): Pr
         const transparentDataUrl = await processTransparentPNG(srcUrl, {
           targetWidth: 1200,
           targetHeight: 1200,
-          tolerance: 38,
+          tolerance: 28,
+          isSticker: true,
+          addDieCutBorder: true,
         });
         const img = await loadImage(transparentDataUrl);
         canvas = document.createElement('canvas');

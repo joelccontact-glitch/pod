@@ -7,7 +7,7 @@
  * Perfect for Etsy printable sticker sheets (for scissors or Cricut/Silhouette cutting machines).
  */
 
-import { processTransparentPNG } from './image-processor';
+import { processTransparentPNG, injectPngDpi300DataUrl } from './image-processor';
 
 export interface StickerSheetOptions {
   background?: 'transparent' | 'white';
@@ -567,9 +567,31 @@ export async function generateA4StickerSheet(
   }
 
   const resolvedFormat = outputFormat || (background === 'white' ? 'image/jpeg' : 'image/png');
-  const resultDataUrl = resolvedFormat === 'image/jpeg'
-    ? canvas.toDataURL('image/jpeg', quality)
-    : canvas.toDataURL('image/png');
+  let resultDataUrl: string;
+  if (resolvedFormat === 'image/jpeg') {
+    resultDataUrl = canvas.toDataURL('image/jpeg', quality);
+  } else {
+    // Clean any faint semi-transparent alpha halo created during grid downscale so Silhouette/Cricut
+    // cuts each sticker cleanly with ZERO fuzzy lines, and zero out transparent RGB for smaller PNGs!
+    if (background === 'transparent') {
+      const sheetData = ctx.getImageData(0, 0, canvasWidth, canvasHeight);
+      const sd = sheetData.data;
+      for (let i = 0; i < sd.length; i += 4) {
+        const a = sd[i + 3];
+        if (a < 140) {
+          sd[i] = 0;
+          sd[i + 1] = 0;
+          sd[i + 2] = 0;
+          sd[i + 3] = 0;
+        } else if (a < 255) {
+          sd[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(sheetData, 0, 0);
+    }
+    const rawPng = canvas.toDataURL('image/png');
+    resultDataUrl = injectPngDpi300DataUrl(rawPng, 300).dataUrl;
+  }
 
   canvas.width = 0;
   canvas.height = 0;

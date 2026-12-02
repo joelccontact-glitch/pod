@@ -54,6 +54,7 @@ import { createVesselStickerFromStandalone } from '@/lib/vessel-housing-builder'
 import { generateEtsySeo, formatPinterestTitle } from '@/lib/etsy-seo-generator';
 import { generateAllLifestyleMockups, LifestyleMockupResult } from '@/lib/lifestyle-mockup-builder';
 import { HANGUL_20_DATA, findHangulPresetData, compositeHangulTypography, extractCleanBaseWithoutText } from '@/lib/hangul-composer';
+import StickerQCInspectorModal from '@/components/StickerQCInspectorModal';
 
 // Client-side cache for high-frequency design pool queries to eliminate redundant Firestore reads (99%+ reduction)
 let clientPoolCache: { data: any[]; timestamp: number } | null = null;
@@ -835,6 +836,20 @@ export default function Home() {
   const [isBatchZipModalOpen, setIsBatchZipModalOpen] = useState(false);
   const [batchZipSessions, setBatchZipSessions] = useState<any[]>([]);
   const [allZipPool, setAllZipPool] = useState<any[]>([]);
+  const [qcModalState, setQcModalState] = useState<{
+    isOpen: boolean;
+    designs: any[];
+    sessionName: string;
+    themeName: string;
+    subType?: string;
+    splitForEtsy: boolean;
+  }>({
+    isOpen: false,
+    designs: [],
+    sessionName: '',
+    themeName: 'Sticker',
+    splitForEtsy: true,
+  });
   const [isBatchGenerating, setIsBatchGenerating] = useState(false);
   const [activeBatchPackId, setActiveBatchPackId] = useState<string | null>(null);
   const [batchProgress, setBatchProgress] = useState<{ current: number; total: number; label: string; packTitle?: string }>({ current: 0, total: 0, label: '', packTitle: '' });
@@ -1377,11 +1392,11 @@ export default function Home() {
 
         ctx.drawImage(img, 0, 0, width, height);
 
-        let quality = 0.85;
+        let quality = 0.94;
         let compressed = canvas.toDataURL('image/jpeg', quality);
 
-        while (compressed.length > maxBytes && quality > 0.3) {
-          quality -= 0.1;
+        while (compressed.length > maxBytes && quality > 0.45) {
+          quality -= 0.06;
           compressed = canvas.toDataURL('image/jpeg', quality);
         }
 
@@ -3116,10 +3131,16 @@ export default function Home() {
 
     try {
       setIsProcessingPNG(true);
+      const activeObj = previewDesign || selectedDesign;
+      const isTargetSticker = activeObj?.design_type === 'sticker' || Boolean(activeObj?.stickerPresetId);
       const transparentDataUrl = await processTransparentPNG(designUrl, {
-        targetWidth: 4000,
-        targetHeight: 4000,
-        tolerance: 238
+        targetWidth: isTargetSticker ? 2400 : 4000,
+        targetHeight: isTargetSticker ? 2400 : 4000,
+        tolerance: 28,
+        isSticker: isTargetSticker,
+        addDieCutBorder: isTargetSticker,
+        cleanInnerHoles: !isTargetSticker,
+        dpi: 300,
       });
 
       const a = document.createElement('a');
@@ -3474,7 +3495,7 @@ export default function Home() {
   const downloadBatchSession = async (
     targetDesigns: any[],
     sessionName: string,
-    options?: { splitForEtsy?: boolean }
+    options?: { splitForEtsy?: boolean; skipQC?: boolean }
   ) => {
     if (!targetDesigns || targetDesigns.length === 0) {
       alert('다운로드할 스티커가 없습니다.');
@@ -3483,6 +3504,28 @@ export default function Home() {
     if (isExportingBundle) return; // Prevent duplicate clicks
 
     const splitForEtsy = options?.splitForEtsy !== false; // Default: true for Etsy 20MB compliance
+
+    // 🛡️ MANDATORY PRE-EXPORT QC GATE:
+    // Never allow blind ZIP download without inspecting every processed PNG & Silhouette cut-line first!
+    if (!options?.skipQC) {
+      setIsBatchZipModalOpen(false);
+      const firstValid = targetDesigns.find(d => d && !isCoverDesign(d)) || targetDesigns[0];
+      const themeName = getCleanEnglishThemeName(
+        firstValid?.sticker_sub,
+        selectedStickerSeriesTab,
+        sessionName || firstValid?.topic
+      );
+      const subType = firstValid?.sticker_sub || (firstValid ? getDesignCategoryKey(firstValid) : '');
+      setQcModalState({
+        isOpen: true,
+        designs: targetDesigns,
+        sessionName,
+        themeName,
+        subType,
+        splitForEtsy,
+      });
+      return;
+    }
 
     try {
       setIsExportingBundle(true);
@@ -7714,26 +7757,26 @@ export default function Home() {
                     <span>인쇄용 시트</span>
                   </button>
 
-                  {/* 3단계: 전체 ZIP 파일 일괄 다운로드 (Etsy 20MB 분할 vs CF 단일 통합) */}
+                  {/* 3단계: 필수 PNG 전수검사 후 전체 ZIP 파일 일괄 다운로드 */}
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <button
                       onClick={() => downloadBatchSession([selectedPackCover, ...packStickers], `${selectedPackCover.topic || 'Sticker_Pack'}_Bundle`, { splitForEtsy: true })}
                       disabled={isExportingBundle || packStickers.length === 0}
-                      className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-800 disabled:opacity-90 text-white font-extrabold text-xs sm:text-sm py-2 px-3 rounded-xl shadow-md transition-all flex items-center gap-1.5 border border-emerald-500 cursor-pointer disabled:cursor-wait"
-                      title="[Etsy 전용] Etsy 파일 20MB 제한을 통과하도록 20MB 이하 분할 ZIP으로 자동 다운로드합니다."
+                      className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-800 disabled:opacity-90 text-white font-extrabold text-xs sm:text-sm py-2 px-3 rounded-xl shadow-md transition-all flex items-center gap-1.5 border border-emerald-400 cursor-pointer disabled:cursor-wait"
+                      title="[필수 검수] 압축 전 모든 PNG의 실루엣 컷라인(빨간선), 잡티, 300DPI를 전수검사한 뒤 20MB 이하 Etsy 분할 ZIP을 다운로드합니다."
                     >
-                      <span className="bg-emerald-900/60 px-1.5 py-0.5 rounded text-[11px] font-black text-emerald-200">
-                        3단계
+                      <span className="bg-emerald-950/70 px-1.5 py-0.5 rounded text-[11px] font-black text-emerald-200">
+                        3단계 · 전수검사
                       </span>
                       {isExportingBundle ? (
                         <span className="animate-spin inline-block">⏳</span>
                       ) : (
-                        <span>📦</span>
+                        <span>🔍</span>
                       )}
                       <span>
                         {isExportingBundle 
                           ? (exportBundleProgress ? exportBundleProgress.message : 'ZIP 압축 생성 중...') 
-                          : (packStickers.length > 10 ? `Etsy 분할 다운 (${packStickers.length}종)` : `전체 ZIP 다운 (${packStickers.length}종)`)}
+                          : (packStickers.length > 10 ? `전수검사 후 Etsy ZIP (${packStickers.length}종)` : `전수검사 후 ZIP (${packStickers.length}종)`)}
                       </span>
                     </button>
                   </div>
@@ -7886,7 +7929,7 @@ export default function Home() {
                       <span className="inline-block bg-teal-100 text-teal-900 px-1.5 py-0.5 rounded font-black mr-1">1단계</span> <strong>마스터 표지</strong>(1번 대표 사진) ➔{' '}
                       <span className="inline-block bg-violet-100 text-violet-900 px-1.5 py-0.5 rounded font-black mr-1">2단계</span> <strong>실물 시연 목업 3종</strong>(2~4번 연출 사진 & Pinterest 핀) ➔{' '}
                       <span className="inline-block bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded font-black mr-1">A4 시트</span> <strong>인쇄용 시트</strong>(5번 사진) ➔{' '}
-                      <span className="inline-block bg-emerald-100 text-emerald-950 px-1.5 py-0.5 rounded font-black mr-1">3단계</span> <strong>전체 ZIP</strong>을 <strong>Digital files</strong>에 업로드!
+                      <span className="inline-block bg-emerald-100 text-emerald-900 px-1.5 py-0.5 rounded font-black mr-1">3단계</span> <strong>PNG 실루엣 컷라인 전수검사 &amp; 최종 확인 후 ZIP</strong>을 <strong>Digital files</strong>에 업로드!
                     </span>
                   </div>
                 </div>
@@ -8978,6 +9021,24 @@ export default function Home() {
             </button>
           </div>
         )}
+        {/* 🛡️ ETSY 등록 전 필수 압축 PNG 실루엣 컷라인 전수검사 & 검증 게이트 모달 */}
+        <StickerQCInspectorModal
+          isOpen={qcModalState.isOpen}
+          onClose={() => setQcModalState(prev => ({ ...prev, isOpen: false }))}
+          packDesigns={qcModalState.designs}
+          sessionName={qcModalState.sessionName}
+          themeName={qcModalState.themeName}
+          subType={qcModalState.subType}
+          splitForEtsy={qcModalState.splitForEtsy}
+          isCoverFn={isCoverDesign}
+          onEditDesign={(design) => {
+            setQcModalState(prev => ({ ...prev, isOpen: false }));
+            setSelectedDesign(design);
+            if (design?.recommended_mockup) {
+              setSelectedMockupId(design.recommended_mockup);
+            }
+          }}
+        />
       </div>
     </main>
   );
