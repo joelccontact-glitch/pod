@@ -21,6 +21,7 @@ export interface QCStickerItem {
   status: 'pending' | 'processing' | 'done' | 'error';
   errorMsg?: string;
   excluded?: boolean;
+  visuallyChecked?: boolean;
   // Verified final output bytes & dataUrl (exact bytes that will go into the ZIP!)
   finalDataUrl?: string;
   finalBytes?: Uint8Array;
@@ -186,7 +187,14 @@ export default function StickerQCInspectorModal({
       setCoverDesign(cover);
 
       const initialItems: QCStickerItem[] = stickersOnly.map((d, idx) => {
-        const rawUrl = d.transparent_png_url || (d.id ? `/api/designs/image?id=${d.id}` : d.image_url || d.url || '');
+        const versionTs = d.updated_at ? new Date(d.updated_at).getTime() : (d.created_at ? new Date(d.created_at).getTime() : '');
+        const rawUrl =
+          d.transparent_png_url ||
+          (typeof d.image_url === 'string' && d.image_url.includes('v=')
+            ? d.image_url
+            : d.id
+            ? `/api/designs/image?id=${d.id}${versionTs ? `&v=${versionTs}` : ''}`
+            : d.image_url || d.url || '');
         const cleanTitle = d.title || d.topic || d.name || `Sticker #${idx + 1}`;
         return {
           id: d.id || `sticker-${idx}`,
@@ -197,6 +205,7 @@ export default function StickerQCInspectorModal({
           fileName: `${String(idx + 1).padStart(2, '0')}_${themeName}_Sticker_300DPI.png`,
           status: 'pending',
           excluded: false,
+          visuallyChecked: false,
         };
       });
 
@@ -428,8 +437,13 @@ export default function StickerQCInspectorModal({
       let coverFile: { fileName: string; bytes: Uint8Array } | null = null;
       if (coverDesign) {
         try {
+          const coverVer = coverDesign.updated_at ? new Date(coverDesign.updated_at).getTime() : (coverDesign.created_at ? new Date(coverDesign.created_at).getTime() : '');
           const coverUrl =
-            coverDesign.id ? `/api/designs/image?id=${coverDesign.id}` : coverDesign.image_url || coverDesign.url;
+            typeof coverDesign.image_url === 'string' && coverDesign.image_url.includes('v=')
+              ? coverDesign.image_url
+              : coverDesign.id
+              ? `/api/designs/image?id=${coverDesign.id}${coverVer ? `&v=${coverVer}` : ''}`
+              : coverDesign.image_url || coverDesign.url;
           if (coverUrl) {
             const loadedImg = await new Promise<HTMLImageElement>((resolve, reject) => {
               const im = new Image();
@@ -637,6 +651,39 @@ export default function StickerQCInspectorModal({
   const totalSpeckles = doneItems.reduce((acc, it) => acc + (it.qc?.straySpeckleCount || 0), 0);
   const maxFuzzy = doneItems.reduce((acc, it) => Math.max(acc, it.qc?.fuzzyEdgeRatio || 0), 0);
   const totalPngMB = activeItems.reduce((acc, it) => acc + (it.finalBytes?.length || 0), 0) / (1024 * 1024);
+  const visuallyCheckedCount = activeItems.filter((it) => it.visuallyChecked).length;
+  const allVisuallyChecked = activeItems.length > 0 && visuallyCheckedCount === activeItems.length;
+
+  const markItemChecked = (itemId: string, val?: boolean) => {
+    setItems((prev) =>
+      prev.map((it) =>
+        it.id === itemId ? { ...it, visuallyChecked: val !== undefined ? val : !it.visuallyChecked } : it
+      )
+    );
+  };
+
+  const markAllChecked = () => {
+    setItems((prev) => prev.map((it) => (it.status === 'done' ? { ...it, visuallyChecked: true } : it)));
+  };
+
+  // Preview planned Etsy ZIP part breakdown before packaging
+  const plannedParts: { label: string; estMB: number }[] = [];
+  if (splitForEtsy && activeItems.length > 10) {
+    const chunkSize = 10;
+    const stickerParts = activeItems.length > 20 ? 4 : 2;
+    for (let p = 0; p < stickerParts; p++) {
+      const slice = activeItems.slice(p * chunkSize, (p + 1) * chunkSize);
+      const mb = slice.reduce((acc, it) => acc + (it.finalBytes?.length || 0), 0) / (1024 * 1024) + (p === 0 && coverDesign ? 1.2 : 0);
+      plannedParts.push({
+        label: `Part ${p + 1} (${p === 0 && coverDesign ? '표지+' : ''}${p * chunkSize + 1}~${p * chunkSize + slice.length})`,
+        estMB: Number(mb.toFixed(1)),
+      });
+    }
+    const sheetsMB = a4Sheets.length > 0 ? a4Sheets.reduce((a, s) => a + s.bytes.length, 0) / (1024 * 1024) : (activeItems.length > 20 ? 9.5 : 5.0);
+    plannedParts.push({ label: `Part ${stickerParts + 1} (A4 시트)`, estMB: Number(sheetsMB.toFixed(1)) });
+  } else if (activeItems.length > 0) {
+    plannedParts.push({ label: `단일 ZIP (${activeItems.length}종+A4)`, estMB: Number((totalPngMB + 5.0).toFixed(1)) });
+  }
 
   const displayedItems =
     filterMode === 'issues'
@@ -868,12 +915,39 @@ export default function StickerQCInspectorModal({
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 bg-slate-950/60">
           {activeSection === 'stickers' ? (
             <>
-              <div className="mb-3 bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-[11px] sm:text-xs text-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-                <span>
-                  🔴 <strong className="text-rose-300">빨간색 선 = Silhouette Studio 자동 컷라인</strong>입니다.
-                  스티커 바깥을 감싸는 <strong className="text-emerald-300">매끄러운 1개의 빨간 외곽선</strong>만 있고
-                  배경에 빨간 점/잔선이 없으면 100% 합격입니다. (이미지를 클릭하면 크게 확대해 얼굴/글자 결함까지 확인할 수 있습니다)
-                </span>
+              <div className="mb-3 bg-slate-800/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-[11px] sm:text-xs text-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <span className={`px-2 py-0.5 rounded-full font-black text-[10.5px] ${allVisuallyChecked ? 'bg-emerald-600 text-white' : 'bg-indigo-600 text-white'}`}>
+                    ① PNG 육안확인 ({visuallyCheckedCount}/{activeItems.length})
+                  </span>
+                  <span className="text-slate-500">➔</span>
+                  <button
+                    onClick={() => {
+                      setActiveSection('sheets');
+                      if (a4Sheets.length === 0 && !isBuildingA4 && !isAuditing) buildAndAuditA4Sheets();
+                    }}
+                    className={`px-2 py-0.5 rounded-full font-black text-[10.5px] cursor-pointer ${a4Sheets.length > 0 ? 'bg-emerald-700 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-200'}`}
+                  >
+                    ② A4 시트 확인 {a4Sheets.length > 0 ? `(${a4Sheets.length}장 ✓)` : ''}
+                  </button>
+                  <span className="text-slate-500">➔</span>
+                  <span className={`px-2 py-0.5 rounded-full font-black text-[10.5px] ${humanVerified ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-300'}`}>
+                    ③ 확인 서명 후 ZIP 발급
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[11px] text-rose-300 hidden xl:inline">
+                    🔴 빨간선 = 실루엣 컷라인 · 클릭 시 확대+확인체크
+                  </span>
+                  <button
+                    onClick={markAllChecked}
+                    disabled={isAuditing || doneItems.length === 0}
+                    className="bg-emerald-700 hover:bg-emerald-600 disabled:bg-slate-700 text-white text-[11px] font-black px-2.5 py-1 rounded-lg cursor-pointer transition-colors"
+                  >
+                    ✅ 화면 전체 육안확인 완료
+                  </button>
+                </div>
               </div>
 
               {displayedItems.length === 0 ? (
@@ -921,6 +995,7 @@ export default function StickerQCInspectorModal({
                         <div
                           onClick={() => {
                             if (item.status === 'done') {
+                              markItemChecked(item.id, true);
                               setZoomItemId(item.id);
                               setZoomView(viewMode === 'dark' ? 'dark' : 'cutline');
                             }
@@ -1035,7 +1110,19 @@ export default function StickerQCInspectorModal({
                           {/* Per-Item Quick Actions */}
                           <div className="grid grid-cols-2 gap-1 pt-1.5 border-t border-slate-800">
                             <button
+                              onClick={() => markItemChecked(item.id)}
+                              disabled={item.status !== 'done'}
+                              className={`col-span-2 font-black py-1 px-1.5 rounded-md text-[10.5px] cursor-pointer transition-colors disabled:opacity-40 ${
+                                item.visuallyChecked
+                                  ? 'bg-emerald-700 hover:bg-emerald-600 text-white'
+                                  : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600'
+                              }`}
+                            >
+                              {item.visuallyChecked ? '👁️ 육안 확인 완료 ✓' : '⬜ 눈으로 확인 체크'}
+                            </button>
+                            <button
                               onClick={() => {
+                                markItemChecked(item.id, true);
                                 setZoomItemId(item.id);
                                 setZoomView('cutline');
                               }}
@@ -1163,6 +1250,23 @@ export default function StickerQCInspectorModal({
 
         {/* ================= BOTTOM MANDATORY VERIFICATION GATE BAR ================= */}
         <div className="px-3.5 sm:px-6 py-3 bg-slate-950 border-t border-slate-700/80 space-y-2.5 shrink-0">
+          {/* Planned ZIP Parts Breakdown Preview BEFORE Packaging */}
+          {!isAuditing && plannedParts.length > 0 && !lastZipReport && (
+            <div className="bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5 text-[11px] text-slate-300 flex flex-wrap items-center gap-1.5">
+              <strong className="text-sky-300">📦 압축 예정 구성 (Etsy 최대 5개 · 각 20MB 이하):</strong>
+              {plannedParts.map((p, idx) => (
+                <span
+                  key={idx}
+                  className={`px-2 py-0.5 rounded font-mono text-[10.5px] font-bold ${
+                    p.estMB < 19.5 ? 'bg-slate-800 text-emerald-300 border border-slate-700' : 'bg-amber-950 text-amber-300 border border-amber-600'
+                  }`}
+                >
+                  {p.label}: ~{p.estMB}MB
+                </span>
+              ))}
+            </div>
+          )}
+
           {lastZipReport && (
             <div className="bg-emerald-950/60 border border-emerald-500/50 rounded-xl px-3 py-2 text-xs text-emerald-200 flex flex-wrap items-center gap-2">
               <strong className="text-emerald-300">✅ 검수 완료 ZIP 발급 완료 (Etsy 20MB & 최대 5개 파일 규격 검증):</strong>
