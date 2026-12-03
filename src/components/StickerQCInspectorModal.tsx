@@ -694,7 +694,8 @@ export default function StickerQCInspectorModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-4"
+      className="fixed inset-0 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-4"
+      style={{ zIndex: 120 }}
       onClick={(e) => {
         if (e.target === e.currentTarget && !isPackagingZip) onClose();
       }}
@@ -1338,7 +1339,8 @@ export default function StickerQCInspectorModal({
       {/* ================= ZOOMED SINGLE STICKER PRECISION LIGHTBOX ================= */}
       {zoomedItem && (
         <div
-          className="fixed inset-0 z-[80] bg-black/90 flex items-center justify-center p-2 sm:p-6"
+          className="fixed inset-0 bg-black/90 flex items-center justify-center p-2 sm:p-6"
+          style={{ zIndex: 130 }}
           onClick={() => setZoomItemId(null)}
         >
           <div

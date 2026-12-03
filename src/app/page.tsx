@@ -7507,7 +7507,7 @@ export default function Home() {
 
         {/* 🌟 Sticker 20-Pack Bundle Detail View Modal (마스터 썸네일 클릭 시 20종 전용 뷰어) */}
         {isPackDetailModalOpen && selectedPackCover && (
-          <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-1.5 sm:p-6 backdrop-blur-md" style={{ zIndex: (selectedDesign || isLifestyleModalOpen || isA4SheetModalOpen || isBatchZipModalOpen) ? 70 : 95 }}>
+          <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-1.5 sm:p-6 backdrop-blur-md" style={{ zIndex: (selectedDesign || isLifestyleModalOpen || isA4SheetModalOpen || isBatchZipModalOpen || qcModalState.isOpen) ? 70 : 95 }}>
             <div className="bg-white rounded-2xl sm:rounded-3xl max-w-6xl w-full max-h-[96vh] sm:max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-teal-200 animate-fadeIn">
               
               {/* Modal Header (Compact & sleek on mobile, docked cleanly at top) */}
