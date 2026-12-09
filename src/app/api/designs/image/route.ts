@@ -77,6 +77,7 @@ export async function GET(request: Request) {
     const { searchParams } = url;
     let id = searchParams.get('id');
     let type = searchParams.get('type');
+    const isRaw = searchParams.get('raw') === 'true';
     const v = searchParams.get('v');
     const nocache = searchParams.get('nocache') === 'true' || searchParams.has('_t');
 
@@ -110,9 +111,14 @@ export async function GET(request: Request) {
 
     if (!id) return new NextResponse('Missing id', { status: 400 });
 
-    const filename = type ? `mockup-${type}.jpg` : 'sticker-cover.jpg';
-    const baseKey = type ? `${id}_${type}` : id;
+    const filename = type ? `mockup-${type}.jpg` : (isRaw ? 'sticker-raw.png' : 'sticker-cover.jpg');
+    const baseKey = type ? `${id}_${type}` : (isRaw ? `${id}_raw` : id);
     const cacheKey = v ? `${baseKey}_${v}` : baseKey;
+    const cacheControlHeader = nocache
+      ? 'no-cache, no-store, must-revalidate'
+      : v
+      ? 'public, max-age=31536000, immutable'
+      : 'public, max-age=60, must-revalidate';
 
     // 1. Check in-memory RAM cache first (0 Firestore reads!)
     if (!nocache) {
@@ -126,7 +132,7 @@ export async function GET(request: Request) {
             'Content-Length': cached.buffer.length.toString(),
             'Content-Disposition': `inline; filename="${filename}"`,
             'Access-Control-Allow-Origin': '*',
-            'Cache-Control': 'public, max-age=31536000, immutable',
+            'Cache-Control': cacheControlHeader,
           },
         });
       }
@@ -141,7 +147,7 @@ export async function GET(request: Request) {
             'Content-Length': diskCached.buffer.length.toString(),
             'Content-Disposition': `inline; filename="${filename}"`,
             'Access-Control-Allow-Origin': '*',
-            'Cache-Control': 'public, max-age=31536000, immutable',
+            'Cache-Control': cacheControlHeader,
           },
         });
       }
@@ -169,7 +175,7 @@ export async function GET(request: Request) {
       } else {
         const doc = await db.collection('designs').doc(id).get();
         if (!doc.exists) return new NextResponse('Not found', { status: 404 });
-        imageUrl = doc.data()?.image_url;
+        imageUrl = isRaw ? (doc.data()?.raw_image_url || doc.data()?.image_url) : doc.data()?.image_url;
       }
     } catch (dbErr: any) {
       // If Firestore read fails (e.g. Quota Exceeded), check if we have any fallback in memory or on disk
@@ -207,7 +213,7 @@ export async function GET(request: Request) {
           }
           inMemoryImageCache.set(cacheKey, { buffer, mimeType: contentType });
           inMemoryImageCache.set(baseKey, { buffer, mimeType: contentType });
-          saveImageToDisk(baseKey, buffer, contentType);
+          saveImageToDisk(cacheKey, buffer, contentType);
 
           return new NextResponse(new Uint8Array(buffer), {
             headers: {
@@ -215,7 +221,7 @@ export async function GET(request: Request) {
               'Content-Length': buffer.length.toString(),
               'Content-Disposition': `inline; filename="${filename}"`,
               'Access-Control-Allow-Origin': '*',
-              'Cache-Control': 'public, max-age=31536000, immutable',
+              'Cache-Control': cacheControlHeader,
             },
           });
         }
@@ -239,7 +245,7 @@ export async function GET(request: Request) {
     }
     inMemoryImageCache.set(cacheKey, { buffer, mimeType });
     inMemoryImageCache.set(baseKey, { buffer, mimeType });
-    saveImageToDisk(baseKey, buffer, mimeType);
+    saveImageToDisk(cacheKey, buffer, mimeType);
 
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
@@ -247,7 +253,7 @@ export async function GET(request: Request) {
         'Content-Length': buffer.length.toString(),
         'Content-Disposition': `inline; filename="${filename}"`,
         'Access-Control-Allow-Origin': '*',
-        'Cache-Control': 'public, max-age=31536000, immutable',
+        'Cache-Control': cacheControlHeader,
       },
     });
   } catch (error: any) {

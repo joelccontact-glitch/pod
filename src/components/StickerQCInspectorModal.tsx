@@ -190,7 +190,7 @@ export default function StickerQCInspectorModal({
         const versionTs = d.updated_at ? new Date(d.updated_at).getTime() : (d.created_at ? new Date(d.created_at).getTime() : '');
         const rawUrl =
           d.transparent_png_url ||
-          (typeof d.image_url === 'string' && d.image_url.includes('v=')
+          (typeof d.image_url === 'string' && d.image_url.startsWith('data:image/')
             ? d.image_url
             : d.id
             ? `/api/designs/image?id=${d.id}${versionTs ? `&v=${versionTs}` : ''}`
@@ -439,10 +439,10 @@ export default function StickerQCInspectorModal({
         try {
           const coverVer = coverDesign.updated_at ? new Date(coverDesign.updated_at).getTime() : (coverDesign.created_at ? new Date(coverDesign.created_at).getTime() : '');
           const coverUrl =
-            typeof coverDesign.image_url === 'string' && coverDesign.image_url.includes('v=')
+            typeof coverDesign.image_url === 'string' && coverDesign.image_url.startsWith('data:image/')
               ? coverDesign.image_url
               : coverDesign.id
-              ? `/api/designs/image?id=${coverDesign.id}${coverVer ? `&v=${coverVer}` : ''}`
+              ? `/api/designs/image?id=${coverDesign.id}${coverVer ? `&v=${coverVer}` : ''}&_t=${Date.now()}`
               : coverDesign.image_url || coverDesign.url;
           if (coverUrl) {
             const loadedImg = await new Promise<HTMLImageElement>((resolve, reject) => {

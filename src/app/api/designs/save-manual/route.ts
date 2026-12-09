@@ -21,6 +21,7 @@ export async function POST(req: Request) {
       image_url: imageBase64,
       created_at: new Date().toISOString(),
       status: 'success',
+      is_deleted: false,
       modified_from: originalId || null,
       feedback_applied: 'Manual Canvas Edit (Eraser)'
     };

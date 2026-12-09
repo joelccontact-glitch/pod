@@ -1711,7 +1711,7 @@ export default function Home() {
     // 1. Direct fetch for the latest active stickers from DB (bypassing any stale client cache)
     if (coverCategory && coverCategory !== 'other') {
       try {
-        const res = await fetch(`/api/designs?limit=60&type=sticker&subType=${coverCategory}&nocache=true&_t=${Date.now()}`);
+        const res = await fetch(`/api/designs?limit=200&type=sticker&subType=${coverCategory}&nocache=true&_t=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
         if (data.success && Array.isArray(data.data) && data.data.length > 0) {
           rawCandidates = data.data;
@@ -2048,10 +2048,13 @@ export default function Home() {
       const coverCategory = getDesignCategoryKey(coverDesign);
       let pool: any[] = [];
 
-      // 1. First priority: Fetch targeted sub-theme stickers directly (ultra-fast, exact match)
+      // 1. First priority: Fetch targeted sub-theme stickers directly (ultra-fast, exact match, all active docs!)
       if (coverCategory && coverCategory !== 'other') {
         try {
-          const res = await fetch(`/api/designs?limit=60&type=sticker&subType=${coverCategory}${forceRefresh ? '&nocache=true' : ''}`);
+          const res = await fetch(
+            `/api/designs?limit=200&type=sticker&subType=${coverCategory}${forceRefresh ? `&nocache=true&_t=${Date.now()}` : ''}`,
+            forceRefresh ? { cache: 'no-store' } : undefined
+          );
           const data = await res.json();
           if (data.success && Array.isArray(data.data) && data.data.length > 0) {
             pool = data.data;
@@ -3577,7 +3580,12 @@ export default function Home() {
         const d = items[i];
         const isCover = i === 0 || isCoverDesign(d);
         const versionTs = d.updated_at ? new Date(d.updated_at).getTime() : (d.created_at ? new Date(d.created_at).getTime() : '');
-        const rawUrl = d.transparent_png_url || (typeof d.image_url === 'string' && d.image_url.includes('v=') ? d.image_url : (d.id ? `/api/designs/image?id=${d.id}${versionTs ? `&v=${versionTs}` : ''}` : d.image_url || d.url));
+        const rawUrl = d.transparent_png_url
+          || (typeof d.image_url === 'string' && d.image_url.startsWith('data:image/')
+            ? d.image_url
+            : (d.id
+              ? `/api/designs/image?id=${d.id}${versionTs ? `&v=${versionTs}` : ''}`
+              : d.image_url || d.url));
         if (!rawUrl) continue;
 
         setExportBundleProgress({
@@ -4650,8 +4658,11 @@ export default function Home() {
 
     if (showSpinner) setLoadingInitial(true);
     try {
-      const nocacheParam = forceNoCache ? '&nocache=true' : '';
-      const res = await fetch(`/api/designs?page=${currentPage}&limit=12&type=${selectedCategoryTab}&subType=${activeSub}&search=${encodeURIComponent(activeSearch.trim())}${onlyCoversParam}${nocacheParam}`);
+      const nocacheParam = forceNoCache ? `&nocache=true&_t=${Date.now()}` : '';
+      const res = await fetch(
+        `/api/designs?page=${currentPage}&limit=12&type=${selectedCategoryTab}&subType=${activeSub}&search=${encodeURIComponent(activeSearch.trim())}${onlyCoversParam}${nocacheParam}`,
+        forceNoCache ? { cache: 'no-store' } : undefined
+      );
       const data = await res.json();
       if (data.success) {
         if (data.audit) {
@@ -7685,7 +7696,14 @@ export default function Home() {
                         const coverTheme = getCleanEnglishThemeName(selectedPackCover.sticker_sub, selectedStickerSeriesTab, selectedPackCover.topic || selectedPackCover.title);
                         const img = new Image();
                         img.crossOrigin = 'anonymous';
-                        const bustUrl = selectedPackCover.image_url ? (selectedPackCover.image_url.startsWith('data:') ? selectedPackCover.image_url : `${selectedPackCover.image_url}${selectedPackCover.image_url.includes('?') ? '&' : '?'}_t=${Date.now()}`) : '';
+                        const coverVer = selectedPackCover.updated_at
+                          ? new Date(selectedPackCover.updated_at).getTime()
+                          : (selectedPackCover.created_at ? new Date(selectedPackCover.created_at).getTime() : '');
+                        const bustUrl = typeof selectedPackCover.image_url === 'string' && selectedPackCover.image_url.startsWith('data:')
+                          ? selectedPackCover.image_url
+                          : selectedPackCover.id
+                          ? `/api/designs/image?id=${selectedPackCover.id}${coverVer ? `&v=${coverVer}` : ''}&_t=${Date.now()}`
+                          : (selectedPackCover.image_url || '');
                         await new Promise((resolve) => {
                           img.onload = resolve;
                           img.onerror = () => {

@@ -235,6 +235,7 @@ export async function POST(req: Request) {
       spelling_detected_text: verificationInfo ? (verificationInfo.hasText ? verificationInfo.detectedText : '') : '',
       spelling_attempts: totalAttempts,
       spelling_typo_details: verificationInfo ? verificationInfo.typoDetails : '',
+      is_deleted: false,
     };
 
     if (!isPreview && process.env.FIREBASE_PROJECT_ID) {

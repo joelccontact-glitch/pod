@@ -407,7 +407,7 @@ export async function generateA4StickerSheet(
 
       try {
         const versionTs = d.updated_at ? new Date(d.updated_at).getTime() : (d.created_at ? new Date(d.created_at).getTime() : '');
-        const rawUrl = d.transparent_png_url || (typeof d.image_url === 'string' && d.image_url.includes('v=') ? d.image_url : (d.id ? `/api/designs/image?id=${d.id}${versionTs ? `&v=${versionTs}` : ''}` : d.image_url || d.url));
+        const rawUrl = d.transparent_png_url || (typeof d.image_url === 'string' && d.image_url.startsWith('data:image/') ? d.image_url : (d.id ? `/api/designs/image?id=${d.id}${versionTs ? `&v=${versionTs}` : ''}` : d.image_url || d.url));
         if (!rawUrl && !d.processedTransparentDataUrl) continue;
 
         const transparentDataUrl = d.processedTransparentDataUrl
@@ -508,7 +508,7 @@ export async function generateA4StickerSheet(
 
       try {
         const versionTs = d.updated_at ? new Date(d.updated_at).getTime() : (d.created_at ? new Date(d.created_at).getTime() : '');
-        const rawUrl = d.transparent_png_url || (typeof d.image_url === 'string' && d.image_url.includes('v=') ? d.image_url : (d.id ? `/api/designs/image?id=${d.id}${versionTs ? `&v=${versionTs}` : ''}` : d.image_url || d.url));
+        const rawUrl = d.transparent_png_url || (typeof d.image_url === 'string' && d.image_url.startsWith('data:image/') ? d.image_url : (d.id ? `/api/designs/image?id=${d.id}${versionTs ? `&v=${versionTs}` : ''}` : d.image_url || d.url));
         if (!rawUrl && !d.processedTransparentDataUrl) continue;
 
         const transparentDataUrl = d.processedTransparentDataUrl

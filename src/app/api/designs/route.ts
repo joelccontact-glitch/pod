@@ -64,32 +64,97 @@ async function getCachedStats(): Promise<typeof DEFAULT_STATS> {
   return DEFAULT_STATS;
 }
 
+// Lightweight metadata fields to select from Firestore (NEVER download 500KB+ base64 image_url just to overwrite it!)
+const DESIGN_METADATA_FIELDS = [
+  'title',
+  'topic',
+  'prompt',
+  'tags',
+  'stickerPresetId',
+  'theme',
+  'animal',
+  'phrase',
+  'catchphrase',
+  'sticker_sub',
+  'design_type',
+  'is_sticker',
+  'is_cover',
+  'is_deleted',
+  'is_mockup',
+  'is_liked',
+  'liked',
+  'created_at',
+  'updated_at',
+  'deleted_at',
+  'etsy_listing_url',
+  'recommended_mockup',
+  'style_id',
+  'style_name',
+  'season_name',
+  'status',
+  'spelling_verified',
+  'spelling_has_text',
+  'spelling_detected_text'
+];
+
+// Strip heavy base64 image blobs before saving into _system_cache/covers (prevents Firestore 1MB doc overflow!)
+export function sanitizeCoverForCache(doc: any): any {
+  if (!doc || typeof doc !== 'object') return doc;
+  const clean: Record<string, any> = {};
+  for (const [k, v] of Object.entries(doc)) {
+    if (
+      k === 'image_url' ||
+      k === 'raw_image_url' ||
+      k === 'transparent_png_url' ||
+      k === 'imageBase64' ||
+      k === 'preview_url' ||
+      k === 'mockups'
+    ) {
+      continue;
+    }
+    if (typeof v === 'string' && (v.startsWith('data:image/') || v.length > 4000)) {
+      continue;
+    }
+    clean[k] = v;
+  }
+  return clean;
+}
+
 // In-place cache updates called from save/delete/update routes
 export async function updateCachedDesign(id: string, updates: any) {
   try {
     if (!process.env.FIREBASE_PROJECT_ID) return;
 
+    const cleanUpdates = sanitizeCoverForCache(updates);
+
     // 1. Fetch current covers cache directly from Firestore (ensures sync across all serverless instances)
     const coversDoc = await db.collection('_system_cache').doc('covers').get();
     let items: any[] = [];
     if (coversDoc.exists && Array.isArray(coversDoc.data()?.items)) {
-      items = [...coversDoc.data()!.items];
+      items = coversDoc.data()!.items.map((d: any) => sanitizeCoverForCache(d)).filter((d: any) => d && !d.is_deleted);
     } else if (inMemoryCoversCache?.data) {
-      items = [...inMemoryCoversCache.data];
+      items = inMemoryCoversCache.data.map((d: any) => sanitizeCoverForCache(d)).filter((d: any) => d && !d.is_deleted);
     }
 
     const idx = items.findIndex((d: any) => d.id === id);
     if (idx !== -1) {
-      items[idx] = { ...items[idx], ...updates };
-    } else if (updates.is_cover) {
-      items.unshift({ id, ...updates });
+      if (cleanUpdates.is_deleted === true) {
+        items.splice(idx, 1);
+      } else {
+        items[idx] = sanitizeCoverForCache({ ...items[idx], ...cleanUpdates, id });
+      }
+    } else if (cleanUpdates.is_cover && !cleanUpdates.is_deleted) {
+      items.unshift(sanitizeCoverForCache({ id, ...cleanUpdates }));
+    } else {
+      // Non-cover design update (regular sticker/POD): do not touch _system_cache/covers!
+      return;
     }
 
-    // 2. Persist updated covers back to _system_cache/covers
+    // 2. Persist lightweight sanitized covers back to _system_cache/covers (~15KB total, never hits 1MB limit!)
     await db.collection('_system_cache').doc('covers').set({
       items,
       updated_at: new Date().toISOString()
-    }, { merge: true });
+    });
 
     // 3. Keep in-memory cache in sync for the current worker instance
     inMemoryCoversCache = {
@@ -103,27 +168,29 @@ export async function updateCachedDesign(id: string, updates: any) {
 
 export async function addCachedDesign(item: { id: string; data: any }) {
   try {
-    if (!process.env.FIREBASE_PROJECT_ID || !item?.data?.is_cover) return;
+    if (!process.env.FIREBASE_PROJECT_ID || !item?.data?.is_cover || item?.data?.is_deleted) return;
+
+    const cleanItem = sanitizeCoverForCache({ id: item.id, ...item.data });
 
     const coversDoc = await db.collection('_system_cache').doc('covers').get();
     let items: any[] = [];
     if (coversDoc.exists && Array.isArray(coversDoc.data()?.items)) {
-      items = [...coversDoc.data()!.items];
+      items = coversDoc.data()!.items.map((d: any) => sanitizeCoverForCache(d)).filter((d: any) => d && !d.is_deleted);
     } else if (inMemoryCoversCache?.data) {
-      items = [...inMemoryCoversCache.data];
+      items = inMemoryCoversCache.data.map((d: any) => sanitizeCoverForCache(d)).filter((d: any) => d && !d.is_deleted);
     }
 
     const existingIdx = items.findIndex((d: any) => d.id === item.id);
     if (existingIdx !== -1) {
-      items[existingIdx] = { id: item.id, ...item.data };
+      items[existingIdx] = cleanItem;
     } else {
-      items.unshift({ id: item.id, ...item.data });
+      items.unshift(cleanItem);
     }
 
     await db.collection('_system_cache').doc('covers').set({
       items,
       updated_at: new Date().toISOString()
-    }, { merge: true });
+    });
 
     inMemoryCoversCache = {
       data: items,
@@ -142,15 +209,19 @@ export async function removeCachedDesign(idOrIds: string | string[], permanent: 
     const coversDoc = await db.collection('_system_cache').doc('covers').get();
     let items: any[] = [];
     if (coversDoc.exists && Array.isArray(coversDoc.data()?.items)) {
-      items = coversDoc.data()!.items.filter((d: any) => !targetIds.has(d.id));
+      items = coversDoc.data()!.items
+        .map((d: any) => sanitizeCoverForCache(d))
+        .filter((d: any) => d && !d.is_deleted && !targetIds.has(d.id));
     } else if (inMemoryCoversCache?.data) {
-      items = inMemoryCoversCache.data.filter((d: any) => !targetIds.has(d.id));
+      items = inMemoryCoversCache.data
+        .map((d: any) => sanitizeCoverForCache(d))
+        .filter((d: any) => d && !d.is_deleted && !targetIds.has(d.id));
     }
 
     await db.collection('_system_cache').doc('covers').set({
       items,
       updated_at: new Date().toISOString()
-    }, { merge: true });
+    });
 
     inMemoryCoversCache = {
       data: items,
@@ -225,17 +296,20 @@ export async function GET(request: Request) {
           }
         }
 
-        // 3. Fallback: Query where is_cover == true (Exactly 13 reads, NEVER full scan!)
+        // 3. Fallback: Query where is_cover == true (Lightweight metadata only, excluding deleted covers!)
         if (covers.length === 0) {
           try {
             const snap = await db.collection('designs')
               .where('is_cover', '==', true)
+              .select(...DESIGN_METADATA_FIELDS)
               .get();
             actualDbReads += snap.docs.length;
-            covers = snap.docs.map((d: any) => ({ id: d.id, ...d.data() }));
+            covers = snap.docs
+              .map((d: any) => sanitizeCoverForCache({ id: d.id, ...d.data() }))
+              .filter((d: any) => !d.is_deleted);
             dataSource = 'firestore_covers';
 
-            // Cache in _system_cache/covers for future 0-1 read performance
+            // Cache lightweight metadata in _system_cache/covers (~15KB total)
             if (covers.length > 0) {
               db.collection('_system_cache').doc('covers').set({
                 items: covers,
@@ -254,6 +328,9 @@ export async function GET(request: Request) {
           inMemoryCoversCache = { data: covers, timestamp: now };
         }
       }
+
+      // Filter out any deleted cover that might have lingered in cache
+      covers = covers.filter((d: any) => d && !d.is_deleted);
 
       // 4. Sort covers strictly by created_at descending (Newest first!)
       covers.sort((a, b) => {
@@ -296,23 +373,24 @@ export async function GET(request: Request) {
           cacheAgeSeconds: Math.round((now - (inMemoryCoversCache?.timestamp || now)) / 1000)
         }
       });
+      response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
       response.headers.set('X-Firestore-Reads', actualDbReads.toString());
       response.headers.set('X-Data-Source', dataSource);
       return response;
     }
 
     // =========================================================================
-    // CASE B: SPECIFIC SUB-THEME STICKERS (e.g. subType === 'valentines')
-    // Directly query only the 20-40 stickers of that sub-theme!
-    // Strictly limited to limitNum (12 items) or max 45 items!
+    // CASE B: SPECIFIC SUB-THEME STICKERS (e.g. subType === 'christmas')
+    // Filter is_deleted == false directly in Firestore (no deleted-doc truncation!),
+    // fetch lightweight metadata ONLY (never 500KB base64 blobs!), sort newest first,
+    // and paginate AFTER sorting so active stickers are NEVER lost!
     // =========================================================================
     if (filterType === 'sticker' && subType && subType !== 'all') {
-      let query = db.collection('designs')
+      let snap = await db.collection('designs')
         .where('sticker_sub', '==', subType)
-        .limit(limitNum)
-        .offset(offsetNum);
-
-      let snap = await query.get();
+        .where('is_deleted', '==', false)
+        .select(...DESIGN_METADATA_FIELDS)
+        .get();
       actualDbReads = snap.docs.length;
 
       // If sticker_sub direct query returned empty, query by matching stickerPresetId prefix
@@ -321,7 +399,7 @@ export async function GET(request: Request) {
           const prefixQuery = await db.collection('designs')
             .where('stickerPresetId', '>=', subType)
             .where('stickerPresetId', '<=', subType + '\uf8ff')
-            .limit(limitNum)
+            .select(...DESIGN_METADATA_FIELDS)
             .get();
           if (!prefixQuery.empty) {
             snap = prefixQuery;
@@ -338,22 +416,30 @@ export async function GET(request: Request) {
         return {
           id: d.id,
           ...data,
-          image_url: `/api/designs/image?id=${d.id}&v=${versionTs}`
+          image_url: `/api/designs/image?id=${d.id}&v=${versionTs}`,
+          ...(subType === 'hangul' && !data.is_cover ? { raw_image_url: `/api/designs/image?id=${d.id}&raw=true&v=${versionTs}` } : {})
         };
       }).filter((d: any) => !d.is_deleted);
 
-      // Sort items strictly by created_at descending (Newest first!)
+      // Sort items strictly by newest timestamp descending (updated_at / created_at)
       items.sort((a: any, b: any) => {
-        const timeA = new Date(a.created_at || a.updated_at || 0).getTime();
-        const timeB = new Date(b.created_at || b.updated_at || 0).getTime();
+        const timeA = Math.max(
+          a.updated_at ? new Date(a.updated_at).getTime() : 0,
+          a.created_at ? new Date(a.created_at).getTime() : 0
+        );
+        const timeB = Math.max(
+          b.updated_at ? new Date(b.updated_at).getTime() : 0,
+          b.created_at ? new Date(b.created_at).getTime() : 0
+        );
         return timeB - timeA;
       });
 
-      const subTotal = stats.stickerSubCounts[subType as keyof typeof stats.stickerSubCounts] || items.length;
+      const subTotal = items.length;
+      const pagedItems = items.slice(offsetNum, offsetNum + limitNum);
 
       const response = NextResponse.json({
         success: true,
-        data: items.slice(0, limitNum),
+        data: pagedItems,
         total: subTotal,
         podCount: stats.podCount,
         stickerCount: stats.stickerCount,
@@ -366,6 +452,7 @@ export async function GET(request: Request) {
           cacheAgeSeconds: 0
         }
       });
+      response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
       response.headers.set('X-Firestore-Reads', actualDbReads.toString());
       response.headers.set('X-Data-Source', 'firestore_sub_theme');
       return response;
@@ -377,7 +464,10 @@ export async function GET(request: Request) {
     // then sort and paginate in-memory to prevent FAILED_PRECONDITION index errors!
     // =========================================================================
     if (filterType === 'pod') {
-      const podSnap = await db.collection('designs').where('design_type', '==', 'pod').get();
+      const podSnap = await db.collection('designs')
+        .where('design_type', '==', 'pod')
+        .select(...DESIGN_METADATA_FIELDS)
+        .get();
       actualDbReads = podSnap.docs.length;
       let podItems = podSnap.docs.map((d: any) => {
         const data = d.data();
@@ -420,18 +510,23 @@ export async function GET(request: Request) {
           cacheAgeSeconds: 0
         }
       });
+      response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
       response.headers.set('X-Firestore-Reads', actualDbReads.toString());
       response.headers.set('X-Data-Source', 'firestore_pod');
       return response;
     }
 
     // =========================================================================
-    // CASE D: GENERAL PAGINATED DESIGNS (Strict limit 12 items!)
-    // Absolutely NO full-collection scan! Read ONLY 12 documents from DB!
+    // CASE D: GENERAL PAGINATED DESIGNS
+    // Lightweight metadata only (never download base64 blobs on list queries!)
     // =========================================================================
     let baseQuery = db.collection('designs').orderBy('created_at', 'desc');
 
-    const paginatedSnap = await baseQuery.limit(limitNum).offset(offsetNum).get();
+    const paginatedSnap = await baseQuery
+      .select(...DESIGN_METADATA_FIELDS)
+      .limit(limitNum)
+      .offset(offsetNum)
+      .get();
     actualDbReads = paginatedSnap.docs.length;
 
     const items = paginatedSnap.docs.map((d: any) => {
@@ -462,6 +557,7 @@ export async function GET(request: Request) {
       }
     });
 
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     response.headers.set('X-Firestore-Reads', actualDbReads.toString());
     response.headers.set('X-Data-Source', 'firestore_paged');
     return response;

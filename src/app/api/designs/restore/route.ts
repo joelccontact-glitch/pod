@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase-admin';
-import { updateCachedDesign } from '../route';
+import { addCachedDesign, updateCachedDesign } from '../route';
 
 export async function POST(req: Request) {
   try {
@@ -25,9 +25,16 @@ export async function POST(req: Request) {
       }
 
       await batch.commit();
-      targetIds.forEach(tId => {
-        updateCachedDesign(tId, { is_deleted: false, deleted_at: null });
-      });
+      for (const tId of targetIds) {
+        try {
+          const restoredSnap = await db.collection('designs').doc(tId).get();
+          if (restoredSnap.exists && restoredSnap.data()?.is_cover) {
+            await addCachedDesign({ id: tId, data: { ...restoredSnap.data(), is_deleted: false, deleted_at: null } });
+          } else {
+            await updateCachedDesign(tId, { is_deleted: false, deleted_at: null });
+          }
+        } catch {}
+      }
 
       return NextResponse.json({
         success: true,

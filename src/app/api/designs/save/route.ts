@@ -29,27 +29,16 @@ export async function POST(req: Request) {
       const fullDocData = {
         ...designData,
         is_cover: isCover ? true : (designData.is_cover || false),
+        is_deleted: designData.is_deleted ?? false,
         created_at: designData.created_at || new Date().toISOString()
       };
       await designRef.set(fullDocData);
-      addCachedDesign({ id, data: fullDocData });
       clearImageCache(id);
 
-      // 🚨 CRITICAL: If master cover, immediately update Firestore _system_cache/covers and invalidate in-memory cache
+      // 🚨 CRITICAL: If master cover, immediately update lightweight _system_cache/covers (stripped of base64 blobs!)
       if (isCover) {
         clearDesignsCache();
-        try {
-          const coversCacheDoc = await db.collection('_system_cache').doc('covers').get();
-          let items = coversCacheDoc.exists ? (coversCacheDoc.data()?.items || []) : [];
-          items = items.filter((c: any) => c.id !== id);
-          items.unshift({ id, ...fullDocData });
-          await db.collection('_system_cache').doc('covers').set({
-            items,
-            updated_at: new Date().toISOString()
-          });
-        } catch (cacheErr: any) {
-          console.error('Failed to update _system_cache/covers on save:', cacheErr?.message);
-        }
+        await addCachedDesign({ id, data: fullDocData });
       }
     }
 
