@@ -129,6 +129,231 @@ function computeActiveSignature(list: QCStickerItem[]): string {
     .join('|');
 }
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+interface HighResInspectorOptions {
+  title: string;
+  fileName: string;
+  meta: string;
+  defaultMode: 'cutline' | 'dark' | 'white' | 'original';
+  sources: {
+    cutline?: string;
+    dark?: string;
+    white?: string;
+    original?: string;
+  };
+  downloadUrl: string;
+}
+
+/**
+ * Opens a standalone, full-resolution inspection viewer in a new browser tab/window.
+ * Called synchronously inside onClick so popup blockers allow it on both Desktop & Mobile.
+ */
+function openHighResInspectorWindow(opts: HighResInspectorOptions): boolean {
+  if (typeof window === 'undefined') return false;
+
+  const safeTitle = escapeHtml(opts.title);
+  const safeFileName = escapeHtml(opts.fileName);
+  const safeMeta = escapeHtml(opts.meta);
+  const serializedSources = JSON.stringify(opts.sources).replace(/</g, '\\u003c');
+  const serializedDownload = JSON.stringify(opts.downloadUrl).replace(/</g, '\\u003c');
+  const serializedFileName = JSON.stringify(opts.fileName).replace(/</g, '\\u003c');
+  const initialMode = opts.sources[opts.defaultMode]
+    ? opts.defaultMode
+    : opts.sources.cutline
+    ? 'cutline'
+    : opts.sources.dark
+    ? 'dark'
+    : opts.sources.white
+    ? 'white'
+    : 'original';
+
+  const hasCutline = Boolean(opts.sources.cutline);
+  const hasDark = Boolean(opts.sources.dark);
+  const hasWhite = Boolean(opts.sources.white);
+  const hasOriginal = Boolean(opts.sources.original);
+
+  const html = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+<title>🔍 고화질 검수 — ${safeTitle}</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0f172a; color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  .bar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(8px);
+    border-bottom: 1px solid #334155; padding: 10px 14px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .info { min-width: 0; }
+  .title { font-size: 14px; font-weight: 800; color: #fff; word-break: break-all; }
+  .meta { font-size: 11px; color: #94a3b8; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .group { display: inline-flex; background: #1e293b; border: 1px solid #475569; border-radius: 8px; padding: 2px; gap: 2px; }
+  button {
+    border: 0; background: transparent; color: #cbd5e1; font-size: 12px; font-weight: 700;
+    padding: 6px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+  }
+  button:hover { background: #334155; color: #fff; }
+  button.active-red { background: #e11d48; color: #fff; }
+  button.active-blue { background: #2563eb; color: #fff; }
+  button.active-white { background: #ffffff; color: #0f172a; }
+  button.active-slate { background: #475569; color: #fff; }
+  button.btn-save { background: #059669; color: #fff; }
+  button.btn-save:hover { background: #10b981; }
+  button.btn-close { background: #334155; color: #f8fafc; }
+  .hint {
+    text-align: center; font-size: 11px; color: #94a3b8; padding: 6px 12px;
+    background: #020617; border-bottom: 1px solid #1e293b;
+  }
+  .stage {
+    width: 100%; min-height: calc(100vh - 96px);
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 16px; overflow: auto;
+  }
+  .stage.bg-check {
+    background-color: #334155;
+    background-image:
+      linear-gradient(45deg, #1e293b 25%, transparent 25%),
+      linear-gradient(-45deg, #1e293b 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #1e293b 75%),
+      linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+    background-size: 28px 28px;
+    background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+  }
+  .stage.bg-white { background: #ffffff; }
+  .stage img {
+    display: block; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.45);
+    transition: width 0.12s ease; cursor: zoom-in;
+  }
+  .stage img.zoom-fit { max-width: 96vw; max-height: calc(100vh - 125px); width: auto; height: auto; object-fit: contain; }
+  .stage img.zoom-100 { max-width: none; max-height: none; width: auto; height: auto; cursor: zoom-out; }
+  .stage img.zoom-150 { max-width: none; max-height: none; cursor: zoom-out; }
+  .stage img.zoom-200 { max-width: none; max-height: none; cursor: zoom-out; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="info">
+      <div class="title">🔍 ${safeTitle}</div>
+      <div class="meta">${safeFileName} · ${safeMeta}</div>
+    </div>
+    <div class="controls">
+      <div class="group" id="modeGroup">
+        ${hasCutline ? '<button data-mode="cutline">🔴 실루엣 컷라인</button>' : ''}
+        ${hasDark ? '<button data-mode="dark">⬛ 다크 투명실물</button>' : ''}
+        ${hasWhite ? '<button data-mode="white">⬜ 흰배경 인쇄</button>' : ''}
+        ${hasOriginal ? '<button data-mode="original">🖼️ 원본</button>' : ''}
+      </div>
+      <div class="group" id="zoomGroup">
+        <button data-zoom="fit">📐 화면맞춤</button>
+        <button data-zoom="100">🔍 100% 원본</button>
+        <button data-zoom="150">🔎 150%</button>
+        <button data-zoom="200">🔎 200%</button>
+      </div>
+      <button class="btn-save" id="saveBtn">📥 저장</button>
+      <button class="btn-close" id="closeBtn">✕ 닫기</button>
+    </div>
+  </div>
+  <div class="hint">💡 이미지를 클릭하면 <strong>화면맞춤 ↔ 100% 원본 픽셀</strong>이 전환됩니다 · 상단 버튼으로 컷라인/다크/흰배경과 150~200% 초정밀 확대가 가능합니다.</div>
+  <div class="stage bg-check" id="stage">
+    <img id="viewerImg" class="zoom-fit" alt="${safeTitle}" />
+  </div>
+<script>
+  const SOURCES = ${serializedSources};
+  const DOWNLOAD_URL = ${serializedDownload};
+  const FILE_NAME = ${serializedFileName};
+  let currentMode = ${JSON.stringify(initialMode)};
+  let currentZoom = 'fit';
+
+  const img = document.getElementById('viewerImg');
+  const stage = document.getElementById('stage');
+
+  function applyZoom() {
+    img.className = 'zoom-' + currentZoom;
+    if (currentZoom === '150' && img.naturalWidth) {
+      img.style.width = Math.round(img.naturalWidth * 1.5) + 'px';
+      img.style.height = 'auto';
+    } else if (currentZoom === '200' && img.naturalWidth) {
+      img.style.width = Math.round(img.naturalWidth * 2) + 'px';
+      img.style.height = 'auto';
+    } else {
+      img.style.width = '';
+      img.style.height = '';
+    }
+    document.querySelectorAll('#zoomGroup button').forEach(btn => {
+      btn.className = btn.dataset.zoom === currentZoom ? 'active-blue' : '';
+    });
+  }
+
+  function applyMode(mode) {
+    if (!SOURCES[mode]) return;
+    currentMode = mode;
+    img.src = SOURCES[mode];
+    stage.className = 'stage ' + ((mode === 'white' || mode === 'original') ? 'bg-white' : 'bg-check');
+    document.querySelectorAll('#modeGroup button').forEach(btn => {
+      if (btn.dataset.mode !== mode) { btn.className = ''; return; }
+      btn.className = mode === 'cutline' ? 'active-red' : mode === 'white' ? 'active-white' : mode === 'original' ? 'active-blue' : 'active-slate';
+    });
+  }
+
+  img.onload = () => applyZoom();
+  img.onclick = () => {
+    currentZoom = currentZoom === 'fit' ? '100' : 'fit';
+    applyZoom();
+  };
+
+  document.querySelectorAll('#modeGroup button').forEach(btn => {
+    btn.onclick = () => applyMode(btn.dataset.mode);
+  });
+  document.querySelectorAll('#zoomGroup button').forEach(btn => {
+    btn.onclick = () => { currentZoom = btn.dataset.zoom; applyZoom(); };
+  });
+  document.getElementById('saveBtn').onclick = () => {
+    const a = document.createElement('a');
+    a.href = DOWNLOAD_URL;
+    a.download = FILE_NAME;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+  document.getElementById('closeBtn').onclick = () => window.close();
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.close();
+    if (e.key === ' ' || e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      currentZoom = currentZoom === 'fit' ? '100' : 'fit';
+      applyZoom();
+    }
+  });
+
+  applyMode(currentMode);
+  applyZoom();
+</script>
+</body>
+</html>`;
+
+  const htmlBlob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const viewerUrl = URL.createObjectURL(htmlBlob);
+  const win = window.open(viewerUrl, '_blank');
+  if (!win) {
+    URL.revokeObjectURL(viewerUrl);
+    return false;
+  }
+  setTimeout(() => URL.revokeObjectURL(viewerUrl), 120000);
+  return true;
+}
+
 export default function StickerQCInspectorModal({
   isOpen,
   onClose,
@@ -334,7 +559,7 @@ export default function StickerQCInspectorModal({
           const qc = await analyzePngDataUrlForSilhouette(dataUrl, {
             hasDieCutBorder: borderPreset !== 'none',
             has300Dpi: true,
-            previewSize: 600,
+            previewSize: 1800,
           });
           built.push({
             name: `00_A4_Printable${suffix}_Transparent_For_Cricut.png`,
@@ -604,6 +829,66 @@ export default function StickerQCInspectorModal({
   const downloadSingleVerifiedPNG = (item: QCStickerItem) => {
     if (!item.finalBytes) return;
     downloadBytesDirectly(item.finalBytes, item.fileName, 'image/png');
+  };
+
+  const openCoverInNewWindow = () => {
+    if (!coverArtifact?.dataUrl) return;
+    const opened = openHighResInspectorWindow({
+      title: `Part 1 마스터 표지 — ${themeName}`,
+      fileName: coverArtifact.fileName,
+      meta: `${coverArtifact.width || 3000}×${coverArtifact.height || 3000}px · ${((coverArtifact.byteSize || 0) / (1024 * 1024)).toFixed(2)}MB · SHA:${coverArtifact.sha256?.slice(0, 10) || ''}`,
+      defaultMode: 'white',
+      sources: {
+        white: coverArtifact.dataUrl,
+      },
+      downloadUrl: coverArtifact.dataUrl,
+    });
+    if (!opened) {
+      alert('브라우저에서 새 창 팝업이 차단되었습니다. 팝업 허용 후 다시 클릭해 주세요.');
+    }
+  };
+
+  const openStickerInNewWindow = (item: QCStickerItem, preferredMode?: 'cutline' | 'dark' | 'white' | 'original') => {
+    if (item.status !== 'done' || !item.finalDataUrl) return;
+    markItemChecked(item.id, true);
+    const opened = openHighResInspectorWindow({
+      title: `#${String(item.index).padStart(2, '0')} ${item.title}`,
+      fileName: item.fileName,
+      meta: `${item.qc?.width || targetRes}×${item.qc?.height || targetRes}px · 300 DPI · 컷라인 ${item.qc?.cutContourCount ?? '-'}개 · 잡티 ${item.qc?.straySpeckleCount ?? '-'}개 · Fuzzy ${item.qc?.fuzzyEdgeRatio ?? '-'}% · ${((item.finalBytes?.length || 0) / 1024).toFixed(0)}KB · SHA:${item.sha256?.slice(0, 10) || ''}`,
+      defaultMode: preferredMode || (viewMode === 'dark' ? 'dark' : 'cutline'),
+      sources: {
+        cutline: item.qc?.cutLinePreviewDataUrl || item.finalDataUrl,
+        dark: item.finalDataUrl,
+        white: item.finalDataUrl,
+        original: item.rawUrl,
+      },
+      downloadUrl: item.finalDataUrl,
+    });
+    if (!opened) {
+      // Fallback to in-modal lightbox if browser blocked popups
+      setZoomItemId(item.id);
+      setZoomView(preferredMode || (viewMode === 'dark' ? 'dark' : 'cutline'));
+    }
+  };
+
+  const openA4SheetInNewWindow = (sheet: QCSheetPreview) => {
+    const opened = openHighResInspectorWindow({
+      title: `A4 인쇄용 시트 — ${sheet.name}`,
+      fileName: sheet.name,
+      meta: `${(sheet.bytes.length / (1024 * 1024)).toFixed(2)}MB · SHA:${sheet.sha256.slice(0, 10)}${sheet.qc ? ` · 컷라인 ${sheet.qc.cutContourCount}개 · 잡티 ${sheet.qc.straySpeckleCount}개 · Fuzzy ${sheet.qc.fuzzyEdgeRatio}%` : ' · 300 DPI 화이트 시트'}`,
+      defaultMode: sheet.isWhite ? 'white' : 'cutline',
+      sources: sheet.isWhite
+        ? { white: sheet.dataUrl }
+        : {
+            cutline: sheet.qc?.cutLinePreviewDataUrl || sheet.dataUrl,
+            dark: sheet.dataUrl,
+            white: sheet.dataUrl,
+          },
+      downloadUrl: sheet.dataUrl,
+    });
+    if (!opened) {
+      alert('브라우저에서 새 창 팝업이 차단되었습니다. 팝업 허용 후 다시 클릭해 주세요.');
+    }
   };
 
   // Compute live audit stats
@@ -1024,9 +1309,11 @@ export default function StickerQCInspectorModal({
                 className="bg-slate-800 border border-slate-600 text-slate-100 text-[11px] sm:text-xs font-bold rounded-lg px-2 py-1.5 cursor-pointer"
                 title="최종 PNG 출력 해상도 (300 DPI)"
               >
-                <option value={2000}>📐 2000×2000 (권장·20MB안전)</option>
+                <option value={2000}>📐 2000×2000 (고해상도)</option>
                 <option value={1800}>📐 1800×1800 (고화질·여유)</option>
-                <option value={1600}>📐 1600×1600 (경량·20MB확실)</option>
+                <option value={1600}>📐 1600×1600 (권장·20MB안전)</option>
+                <option value={1500}>📐 1500×1500 (5인치·20MB확실)</option>
+                <option value={1400}>📐 1400×1400 (초경량·15MB이하)</option>
                 <option value={2400}>📐 2400×2400 (초고해상도)</option>
               </select>
 
@@ -1183,7 +1470,7 @@ export default function StickerQCInspectorModal({
             {activeSection === 'stickers' && (
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-[11px] text-rose-300 hidden xl:inline">
-                  🔴 빨간선 = 실루엣 컷라인 · 클릭 시 확대+확인체크
+                  🔴 빨간선 = 실루엣 컷라인 · 이미지 클릭 시 새창으로 크게 열림
                 </span>
                 <button
                   onClick={markAllChecked}
@@ -1211,6 +1498,14 @@ export default function StickerQCInspectorModal({
                   >
                     🔄 표지 다시 불러오기
                   </button>
+                  {coverArtifact?.dataUrl && (
+                    <button
+                      onClick={openCoverInNewWindow}
+                      className="bg-sky-700 hover:bg-sky-600 text-white text-xs font-black px-3 py-1.5 rounded-lg cursor-pointer"
+                    >
+                      🔗 새창 크게보기
+                    </button>
+                  )}
                   {coverArtifact?.bytes && (
                     <button
                       onClick={() => downloadBytesDirectly(coverArtifact.bytes!, coverArtifact.fileName, 'image/jpeg')}
@@ -1257,12 +1552,19 @@ export default function StickerQCInspectorModal({
                       {coverArtifact.width}×{coverArtifact.height}px · {((coverArtifact.byteSize || 0) / (1024 * 1024)).toFixed(2)} MB · SHA:{coverArtifact.sha256?.slice(0, 10)}
                     </span>
                   </div>
-                  <div className="p-4 bg-white flex items-center justify-center">
+                  <div
+                    onClick={openCoverInNewWindow}
+                    className="p-4 bg-white flex items-center justify-center relative group cursor-zoom-in"
+                    title="클릭하면 새 창에서 3000×3000 원본 크기로 크게 확인합니다"
+                  >
                     <img
                       src={coverArtifact.dataUrl}
                       alt={coverArtifact.fileName}
-                      className="max-h-[540px] w-auto object-contain rounded border border-slate-200 shadow-sm"
+                      className="max-h-[540px] w-auto object-contain rounded border border-slate-200 shadow-sm group-hover:opacity-95 transition-opacity"
                     />
+                    <span className="absolute bottom-6 right-6 bg-slate-900/85 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow-lg border border-slate-600">
+                      🔗 클릭 시 새창 크게보기 (100% 원본)
+                    </span>
                   </div>
                   <div className="px-4 py-3 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs text-slate-300">
@@ -1326,16 +1628,15 @@ export default function StickerQCInspectorModal({
                           </span>
                         </div>
 
-                        {/* Preview Canvas Box */}
+                        {/* Preview Canvas Box — Click opens full-resolution inspector in a new window! */}
                         <div
                           onClick={() => {
                             if (item.status === 'done') {
-                              markItemChecked(item.id, true);
-                              setZoomItemId(item.id);
-                              setZoomView(viewMode === 'dark' ? 'dark' : 'cutline');
+                              openStickerInNewWindow(item);
                             }
                           }}
-                          className="relative aspect-square w-full cursor-zoom-in overflow-hidden flex items-center justify-center"
+                          title="클릭하면 새 창에서 원본 크기로 크게 검증합니다"
+                          className="relative aspect-square w-full cursor-zoom-in overflow-hidden flex items-center justify-center group"
                           style={{
                             backgroundImage:
                               'linear-gradient(45deg, #1e293b 25%, transparent 25%), linear-gradient(-45deg, #1e293b 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1e293b 75%), linear-gradient(-45deg, transparent 75%, #1e293b 75%)',
@@ -1458,6 +1759,14 @@ export default function StickerQCInspectorModal({
                               {item.visuallyChecked ? '👁️ 육안 확인 완료 ✓' : '⬜ 눈으로 확인 체크'}
                             </button>
                             <button
+                              onClick={() => openStickerInNewWindow(item)}
+                              disabled={item.status !== 'done'}
+                              className="bg-sky-700 hover:bg-sky-600 text-white font-black py-1 px-1.5 rounded-md text-[10px] cursor-pointer disabled:opacity-40"
+                              title="새 창으로 고화질 원본 크기(100~200% 확대 + 컷라인 전환)를 엽니다"
+                            >
+                              🔗 새창 크게
+                            </button>
+                            <button
                               onClick={() => {
                                 markItemChecked(item.id, true);
                                 setZoomItemId(item.id);
@@ -1465,13 +1774,14 @@ export default function StickerQCInspectorModal({
                               }}
                               disabled={item.status !== 'done'}
                               className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-1 px-1.5 rounded-md text-[10px] cursor-pointer disabled:opacity-40"
+                              title="현재 모달 안에서 확대 및 보더/노이즈 재처리"
                             >
-                              🔍 확대검사
+                              🔬 보정확대
                             </button>
                             <button
                               onClick={() => downloadSingleVerifiedPNG(item)}
                               disabled={item.status !== 'done'}
-                              className="bg-teal-900/70 hover:bg-teal-800 text-teal-200 font-bold py-1 px-1.5 rounded-md text-[10px] cursor-pointer disabled:opacity-40"
+                              className="col-span-2 bg-teal-900/70 hover:bg-teal-800 text-teal-200 font-bold py-1 px-1.5 rounded-md text-[10px] cursor-pointer disabled:opacity-40"
                               title="이 1장 PNG만 바로 받아 실루엣 스튜디오에서 직접 열어 테스트할 수 있습니다"
                             >
                               📥 1장 테스트
@@ -1573,10 +1883,17 @@ export default function StickerQCInspectorModal({
                     <div key={idx} className="bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
                       <div className="px-3 py-2 bg-slate-800 border-b border-slate-700 flex items-center justify-between gap-2">
                         <span className="text-xs font-black text-white truncate">{sheet.name}</span>
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <span className="text-[11px] font-mono text-sky-300">
                             {(sheet.bytes.length / (1024 * 1024)).toFixed(2)}MB · {sheet.sha256.slice(0, 6)}
                           </span>
+                          <button
+                            onClick={() => openA4SheetInNewWindow(sheet)}
+                            className="bg-sky-700 hover:bg-sky-600 text-white text-[10px] font-black px-2 py-0.5 rounded cursor-pointer"
+                            title="새 창에서 A4 시트 원본 크기로 크게 확인합니다"
+                          >
+                            🔗 새창 크게보기
+                          </button>
                           <button
                             onClick={() =>
                               downloadBytesDirectly(
@@ -1591,12 +1908,19 @@ export default function StickerQCInspectorModal({
                           </button>
                         </div>
                       </div>
-                      <div className="p-3 bg-slate-950 flex items-center justify-center">
+                      <div
+                        onClick={() => openA4SheetInNewWindow(sheet)}
+                        className="p-3 bg-slate-950 flex items-center justify-center relative group cursor-zoom-in"
+                        title="클릭하면 새 창에서 A4 고화질 시트를 크게 확인합니다"
+                      >
                         <img
                           src={sheet.isWhite ? sheet.dataUrl : sheet.qc?.cutLinePreviewDataUrl || sheet.dataUrl}
                           alt={sheet.name}
-                          className="max-h-[520px] w-auto object-contain rounded-lg border border-slate-700"
+                          className="max-h-[520px] w-auto object-contain rounded-lg border border-slate-700 group-hover:border-sky-400 transition-colors"
                         />
+                        <span className="absolute bottom-5 right-5 bg-slate-900/90 text-white text-[11px] font-black px-2.5 py-1 rounded-lg shadow-lg border border-slate-600">
+                          🔗 클릭 시 새창 크게보기 (100%~200% 확대)
+                        </span>
                       </div>
                       {sheet.qc && (
                         <div className="px-3 py-2 bg-slate-900 border-t border-slate-800 flex flex-wrap gap-2 text-[11px]">
@@ -1641,6 +1965,19 @@ export default function StickerQCInspectorModal({
                   {p.label}: ~{p.estMB}MB
                 </span>
               ))}
+              {plannedParts.some((p) => p.estMB >= 19.5) && (
+                <button
+                  onClick={() => {
+                    const nextRes = targetRes > 1600 ? 1500 : 1400;
+                    setTargetRes(nextRes);
+                    runFullAudit(packDesigns, borderPreset, bgStrength, nextRes);
+                  }}
+                  disabled={isPackagingZip}
+                  className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-2.5 py-0.5 rounded-md cursor-pointer text-[10.5px]"
+                >
+                  ⚡ 20MB 초과 예상 → {targetRes > 1600 ? '1500×1500' : '1400×1400'}으로 즉시 최적화 재검사
+                </button>
+              )}
             </div>
           )}
 
@@ -1650,12 +1987,13 @@ export default function StickerQCInspectorModal({
               {zipErrorState.isSizeOverflow && (
                 <button
                   onClick={() => {
-                    setTargetRes(1600);
-                    runFullAudit(packDesigns, borderPreset, bgStrength, 1600);
+                    const nextRes = targetRes > 1600 ? 1500 : 1400;
+                    setTargetRes(nextRes);
+                    runFullAudit(packDesigns, borderPreset, bgStrength, nextRes);
                   }}
                   className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-1.5 rounded-lg cursor-pointer shrink-0"
                 >
-                  📐 1600×1600으로 변경해 다시 전수검사
+                  📐 {targetRes > 1600 ? '1500×1500' : '1400×1400'}으로 변경해 다시 전수검사
                 </button>
               )}
             </div>
@@ -1803,7 +2141,13 @@ export default function StickerQCInspectorModal({
                 </button>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  onClick={() => openStickerInNewWindow(zoomedItem, zoomView)}
+                  className="bg-sky-700 hover:bg-sky-600 text-white text-[11px] font-black px-2.5 py-1 rounded-lg cursor-pointer"
+                >
+                  🔗 새창 크게보기
+                </button>
                 <button
                   onClick={() => reprocessSingleItem(zoomedItem.id, { tolerance: 44 })}
                   className="bg-indigo-700 hover:bg-indigo-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer"
@@ -1840,6 +2184,8 @@ export default function StickerQCInspectorModal({
               }
             >
               <img
+                onClick={() => openStickerInNewWindow(zoomedItem, zoomView)}
+                title="클릭하면 새 창에서 100%~200% 원본 크기로 크게 확인합니다"
                 src={
                   zoomView === 'original'
                     ? zoomedItem.rawUrl
@@ -1848,7 +2194,7 @@ export default function StickerQCInspectorModal({
                     : zoomedItem.finalDataUrl
                 }
                 alt={zoomedItem.title}
-                className="max-h-[66vh] max-w-full object-contain"
+                className="max-h-[66vh] max-w-full object-contain cursor-zoom-in"
               />
             </div>
           </div>

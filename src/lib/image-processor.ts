@@ -1355,7 +1355,7 @@ export async function processStickerPNGWithQC(
     has300Dpi: dpi > 0,
     byteSize: finalBytes.length,
     generatePreview: generateQcPreview,
-    previewSize: 420,
+    previewSize: 960,
   });
 
   // Release output canvas
